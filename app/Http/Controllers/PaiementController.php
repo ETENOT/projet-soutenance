@@ -559,8 +559,7 @@ class PaiementController extends Controller
     {
         $this->autoriserRecu($paiement);
         $paiement->load('inscription.user', 'inscription.classe.cours');
-        return Pdf::loadView('paiements.recu', ['paiement' => $paiement, 'pdf' => true])
-            ->setPaper('a4', 'portrait')
+        return Pdf::loadView('paiements.recu', ['paiement' => $paiement, 'pdf' => true])        
             ->download('recu-' . $paiement->numero_recu . '.pdf');
     }
 
@@ -568,7 +567,7 @@ class PaiementController extends Controller
     private function autoriserRecu(Paiement $paiement): void
     {
         $user = Auth::user();
-        $estAdmin = $user->role?->nom === 'admin';
+        $estAdmin = $user->estAdmin();
         abort_unless($estAdmin || $paiement->inscription->user_id === $user->id, 403);
         // Reçu disponible pour un paiement complet ou partiel (il indique alors le reste à payer)
         abort_unless(in_array($paiement->statut, Paiement::STATUTS_ACCES, true), 404);

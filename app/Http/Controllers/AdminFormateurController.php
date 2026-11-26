@@ -103,6 +103,7 @@ class AdminFormateurController extends Controller
             'classesAffectables' => $classesAffectables,
             'totalFormateurs' => $this->formateurs()->count(),
             'classesSansFormateur' => Classe::whereNull('formateur_id')->whereNull('fermee_le')->count(),
+            'formateursActifs' => Classe::nonTerminees()->whereNotNull('formateur_id')->distinct()->count('formateur_id'),
         ]);
     }
 

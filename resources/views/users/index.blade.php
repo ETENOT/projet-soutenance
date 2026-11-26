@@ -18,11 +18,12 @@
     // Retour d'une validation qui a échoué : "_mode" (ajout ou modification) dit quelle fenêtre rouvrir
     $modeAvecErreur = $errors->any() ? old('_mode') : null;
 
+    $acteur = auth()->user();
     $libellesRole = ['particulier' => 'Particulier', 'entreprise' => 'Entreprise', 'formateur' => 'Formateur', 'admin' => 'Administrateur'];
+    $libellesProfils = ['super_admin' => 'Administrateur · Super-admin', 'admin_centre' => 'Administrateur · Admin du centre', 'assistant' => 'Administrateur · Assistant(e)'];
 
     // Droits de la personne connectée sur cette page (voir config/droits.php)
     $peutGerer = auth()->user()->peut('utilisateurs', 'gestion');
-    $estSuper = auth()->user()->estSuperAdmin();
     $niveauxDroits = [
         'gestion' => ['bg-success-subtle text-success', 'Gestion'],
         'lecture' => ['bg-info-subtle text-info', 'Lecture'],
@@ -278,22 +279,20 @@
                     @forelse ($utilisateurs as $utilisateur)
                         @php
                             $nomRole = $utilisateur->role?->nom;
+                            $estAdminCompte = $utilisateur->estAdmin();
                             $badgeRole = match ($nomRole) {
-                                'admin'       => ['bg-danger-subtle text-danger', $utilisateur->libelleProfilAdmin() ?? 'Administrateur'],
+                                'super_admin', 'admin_centre', 'assistant' => ['bg-danger-subtle text-danger', $utilisateur->libelleProfilAdmin()],
                                 'entreprise'  => ['bg-success-subtle text-success', 'Entreprise'],
                                 'particulier' => ['bg-primary-subtle text-primary', 'Particulier'],
                                 'formateur'   => ['bg-secondary-subtle text-secondary', 'Formateur'],
                                 default       => ['bg-secondary-subtle text-secondary', '—'],
                             };
                             // Comptes protégés : administrateurs et vous-même (ni sélection, ni suppression)
-                            $protege = $nomRole === 'admin' || $utilisateur->id === auth()->id();
+                            $protege = $estAdminCompte || $utilisateur->id === auth()->id();
 
-                            // Modifier : un compte administrateur seulement par le super-admin
-                            $peutModifier = $peutGerer && ($nomRole !== 'admin' || $estSuper);
-                            // Supprimer : jamais soi-même ni le super-admin ; un administrateur seulement par le super-admin
-                            $peutSupprimer = $peutGerer
-                                && $utilisateur->id !== auth()->id()
-                                && ($nomRole !== 'admin' || ($estSuper && ! $utilisateur->estSuperAdmin()));
+                            $peutModifier = $peutGerer && (! $estAdminCompte || $acteur->peutGererAdmin($utilisateur));
+                            $peutSupprimer = $peutGerer && $utilisateur->id !== auth()->id()
+                                && (! $estAdminCompte || ($acteur->peutGererAdmin($utilisateur) && ! $utilisateur->estSuperAdmin()));
 
                             // Profil propre au rôle (peut être vide)
                             $particulier = $nomRole === 'particulier' ? $utilisateur->particulier : null;
@@ -330,8 +329,7 @@
                                             data-nom="{{ $utilisateur->name }}"
                                             data-email="{{ $utilisateur->email }}"
                                             data-role="{{ $utilisateur->role_id }}"
-                                            data-admin="{{ $nomRole === 'admin' ? '1' : '' }}"
-                                            data-profil="{{ $utilisateur->profil_admin }}"
+                                            data-admin="{{ $estAdminCompte ? '1' : '' }}"
                                             data-super="{{ $utilisateur->estSuperAdmin() ? '1' : '' }}"
                                             data-telephone="{{ $particulier?->telephone }}"
                                             data-naissance="{{ $naissance }}"
@@ -391,7 +389,7 @@
         <div class="card-header bg-transparent">
             <h6 class="mb-0">Droits des profils d'administrateur</h6>
             <small class="text-muted">
-                {{ $estSuper ? 'Vous choisissez le profil à la création ou à la modification d\'un compte administrateur.' : 'Seul le super-administrateur gère les comptes administrateurs.' }}
+                {{ $acteur->profilsAttribuables() ? 'Vous choisissez le profil à la création ou à la modification d\'un compte administrateur.' : 'Seuls le super-administrateur et l\'admin du centre gèrent les comptes administrateurs.' }}
             </small>
         </div>
         <div class="table-responsive">
@@ -419,8 +417,14 @@
                     <tr>
                         <td>Comptes administrateurs</td>
                         <td class="text-center"><span class="badge {{ $niveauxDroits['gestion'][0] }}">Gestion</span></td>
-                        @foreach ($profils as $profil)
-                            <td class="text-center"><span class="badge {{ $niveauxDroits['aucun'][0] }}">—</span></td>
+                        @foreach ($profils as $cleProfil => $profil)
+                            <td class="text-center">
+                                @if ($cleProfil === 'admin_centre')
+                                    <span class="badge {{ $niveauxDroits['gestion'][0] }}" title="Il crée et gère les admin du centre et les assistants, jamais le super-admin">Gestion limitée</span>
+                                @else
+                                    <span class="badge {{ $niveauxDroits['aucun'][0] }}">—</span>
+                                @endif
+                            </td>
                         @endforeach
                     </tr>
                 </tbody>
@@ -438,12 +442,7 @@
         <div id="detail-{{ $utilisateur->id }}" class="d-none">
             <dl class="row mb-0">
                 <dt class="col-sm-5">Type de compte</dt>
-                <dd class="col-sm-7">{{ $libellesRole[$nomRole] ?? '—' }}</dd>
-
-                @if ($nomRole === 'admin')
-                    <dt class="col-sm-5">Profil</dt>
-                    <dd class="col-sm-7">{{ $utilisateur->libelleProfilAdmin() }}</dd>
-                @endif
+                <dd class="col-sm-7">{{ ($libellesRole + $libellesProfils)[$nomRole] ?? '—' }}</dd>
 
                 <dt class="col-sm-5">Statut du compte</dt>
                 <dd class="col-sm-7">
@@ -581,29 +580,14 @@
                         <select name="role_id" id="champRole" class="form-select" required>
                             <option value="">— Choisir —</option>
                             @foreach ($roles as $role)
-                                @continue($role->nom === 'admin' && ! $estSuper)
+                                @continue(in_array($role->nom, \App\Models\Role::ADMINS, true) && ! $acteur->estSuperAdmin() && ! in_array($role->nom, $acteur->profilsAttribuables(), true))
                                 <option value="{{ $role->id }}" data-nom="{{ $role->nom }}"
+                                        data-admin="{{ in_array($role->nom, \App\Models\Role::ADMINS, true) ? '1' : '' }}"
                                         @selected((string) old('role_id') === (string) $role->id)>
-                                    {{ $libellesRole[$role->nom] ?? ucfirst($role->nom) }}
+                                    {{ ($libellesRole + $libellesProfils)[$role->nom] ?? ucfirst($role->nom) }}
                                 </option>
                             @endforeach
                         </select>
-                    </div>
-
-                    {{-- Profil : seulement pour un compte administrateur (réservé au super-admin) --}}
-                    <div class="mb-3 d-none" id="blocProfilAdmin">
-                        <label for="champProfilAdmin" class="form-label">Profil de l'administrateur</label>
-                        <select name="profil_admin" id="champProfilAdmin" class="form-select" disabled>
-                            <option value="">— Choisir —</option>
-                            @foreach ($profils as $cleProfil => $profil)
-                                <option value="{{ $cleProfil }}" @selected(old('profil_admin') === $cleProfil)>{{ $profil['libelle'] }}</option>
-                            @endforeach
-                        </select>
-                        <div class="form-text">
-                            @foreach ($profils as $profil)
-                                <strong>{{ $profil['libelle'] }}</strong> : {{ $profil['description'] }}@if (! $loop->last)<br>@endif
-                            @endforeach
-                        </div>
                     </div>
 
                     {{-- Création : pas de saisie, le compte reçoit le mot de passe par défaut (à changer à la 1re connexion) --}}
@@ -806,9 +790,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .forEach(i => i.disabled = !actif);
     }
 
-    // Vrai quand on modifie le super-admin : son profil ne se change pas
-    let profilVerrouille = false;
-
     // Champs propres au type de compte choisi (création ET modification)
     function majChampsRole() {
         const option = champ('champRole').selectedOptions[0];
@@ -818,11 +799,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         basculerBloc('blocParticulier', particulier);
         basculerBloc('blocEntreprise', entreprise);
-
-        // Profil d'administrateur : seulement pour ce type de compte (liste désactivée = non envoyée)
-        const admin = nomRole === 'admin' && !profilVerrouille;
-        champ('blocProfilAdmin').classList.toggle('d-none', !admin);
-        champ('champProfilAdmin').disabled = !admin;
 
         try {
             telephone.iti.setDisabled(!particulier);
@@ -861,14 +837,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const d = bouton.dataset;
         const modif = d.mode === 'modif';
 
-        profilVerrouille = modif && d.super === '1';
-
         // Titre et mode d'abord : ils ne dépendent pas des champs téléphone
         preparer(d.mode);
 
-        // Un compte administrateur ne peut pas changer de rôle : les autres choix sont désactivés
         Array.from(champ('champRole').options).forEach(function (o) {
-            o.disabled = modif && d.admin === '1' && o.value !== d.role;
+            const estSuper = o.dataset.nom === 'super_admin'; o.disabled = (estSuper && !(modif && d.super === '1')) || (modif && d.super === '1' && o.value !== d.role) || (modif && d.admin === '1' && o.value !== '' && o.dataset.admin !== '1');
         });
 
         if (modif) {
@@ -877,7 +850,6 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champNom').value = d.nom;
             champ('champEmail').value = d.email;
             champ('champRole').value = d.role;
-            champ('champProfilAdmin').value = d.profil || '';
             champ('champNaissance').value = d.naissance || '';
             champ('champRaisonSociale').value = d.raison || '';
             champ('champAdresse').value = d.adresse || '';
@@ -893,7 +865,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ['champNom', 'champEmail', 'champNaissance', 'champRaisonSociale',
              'champAdresse', 'champSecteur'].forEach(id => champ(id).value = '');
             champ('champRole').value = '';
-            champ('champProfilAdmin').value = '';
 
             majChampsRole();
             telephone.remplir('');

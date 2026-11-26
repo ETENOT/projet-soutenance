@@ -42,6 +42,23 @@ class QuizAttemptController extends Controller
     $token = $request->session()->get('visiteur_token');
     $email = $request->session()->get('visiteur_email');
 
+    // Cours sans aucune question : pas de quiz possible. On supprime au passage une éventuelle
+    // tentative vide restée en cours (créée avant ce contrôle) pour qu'elle ne bloque rien.
+    if (!$cours->questions()->exists()) {
+        Quiz::where('cours_id', $cours->id)
+            ->when(
+                $user,
+                fn ($q) => $q->where('user_id', $user->id),
+                fn ($q) => $q->whereNull('user_id')->where('visiteur_token', $token)
+            )
+            ->whereDoesntHave('resultats')
+            ->whereDoesntHave('reponses')
+            ->delete();
+
+        return redirect()->route('cours.show', $cours)
+            ->with('error', "Ce cours n'a pas encore de quiz.");
+    }
+
     // Visiteur qui avait déjà terminé un quiz sans s'inscrire, et qui revient cliquer
     // sur un quiz (le même ou un autre) : on annule l'ancien quiz et on oublie son e-mail.
     // Il devra en saisir un nouveau avant de commencer.
@@ -316,10 +333,15 @@ class QuizAttemptController extends Controller
     // Étape 1 visiteur : saisie obligatoire de l'e-mail avant de commencer
     public function emailVisiteur(Request $request, Cours $cours)
     {
-        if ($request->user()) {
+        if ($request->user() || !$cours->questions()->exists()) {
             return redirect()->route('quiz.tentative.show', $cours);
         }
-        return view('quiz.visiteur-email', compact('cours'));
+        return view('quiz.visiteur-email', [
+            'cours' => $cours,
+            'dureeMinutes' => self::DUREE_MAX_MINUTES,
+            // « Noté sur » = nombre de questions tirées au sort dans la banque du cours
+            'nbQuestions' => (int) $cours->note_sur,
+        ]);
     }
 
     public function enregistrerEmailVisiteur(Request $request, Cours $cours)

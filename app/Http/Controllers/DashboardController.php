@@ -21,7 +21,7 @@ class DashboardController extends Controller
         // match() compare le rôle de l'utilisateur
         // et appelle la méthode correspondant à ce rôle.
         return match ($utilisateur->role->nom) {
-            'admin' => $this->admin($utilisateur),
+            'super_admin', 'admin_centre', 'assistant' => $this->admin($utilisateur),
             'entreprise' => $this->entreprise($utilisateur),
             'particulier' => $this->particulier($utilisateur),
             'formateur' => $this->formateur($utilisateur),
@@ -298,6 +298,7 @@ class DashboardController extends Controller
             ->sum('montant');
 
         // ----- À traiter : ce qui demande une action de l'administrateur -----
+                $classesActives = Classe::publiques()->nonTerminees()->count();
         $classesSansFormateur = Classe::publiques()->nonTerminees()->whereNull('formateur_id')->count();
         $classesAFermer = Classe::publiques()->whereNull('fermee_le')->whereDate('date_fin', '<', today())->count();
 
@@ -351,6 +352,7 @@ class DashboardController extends Controller
             'totalUtilisateurs' => $totalUtilisateurs,
             'totalCours' => $totalCours,
             'totalClasses' => $totalClasses,
+            'classesActives' => $classesActives,
             'totalSessions' => $totalSessions,
             'totalInscriptions' => $totalInscriptions,
             'nombreInscriptionsEnAttente' => $nombreInscriptionsEnAttente,

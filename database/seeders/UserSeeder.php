@@ -18,7 +18,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // On récupère les 3 rôles créés par RoleSeeder (doit être exécuté avant celui-ci)
-        $roleAdmin = Role::where('nom', 'admin')->firstOrFail();
+        $roleAdmin = Role::where('nom', 'super_admin')->firstOrFail();
         $roleEntreprise = Role::where('nom', 'entreprise')->firstOrFail();
         $roleParticulier = Role::where('nom', 'particulier')->firstOrFail();
         $roleFormateur = Role::where('nom', 'formateur')->firstOrFail();
@@ -30,7 +30,6 @@ class UserSeeder extends Seeder
             'password' => Hash::make('12345678'),
             'email_verified_at' => now(),
             'role_id' => $roleAdmin->id,
-            'profil_admin' => 'super_admin',
         ]);
 
         // --- Compte entreprise de test ---

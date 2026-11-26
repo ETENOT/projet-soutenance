@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Role extends Model
 {
+    public const ADMINS = ['super_admin', 'admin_centre', 'assistant'];
+
     // $fillable = liste des colonnes qu'on autorise à remplir 
     // quand on fait Role::create([...])
     protected $fillable = ['nom'];

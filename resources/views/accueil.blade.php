@@ -52,7 +52,13 @@
 <header class="nv-hero pt-3 pb-5" id="accueil">
     {{-- Image de fond + voile bleu pour que le texte reste lisible.
          pt-3 / pb-5 : bannière plus basse (le bas laisse juste la place aux tuiles-images) --}}
-    <img src="{{ asset('images/images projets/bat-NV.jpeg') }}" alt="" class="nv-hero-bg">
+    <picture>
+        <source type="image/webp" sizes="100vw"
+                srcset="{{ asset('images/accueil/accueil-banniere-960.webp') }} 960w, {{ asset('images/accueil/accueil-banniere-1600.webp') }} 1600w">
+        <img src="{{ asset('images/accueil/accueil-banniere-1600.jpg') }}" sizes="100vw"
+             srcset="{{ asset('images/accueil/accueil-banniere-960.jpg') }} 960w, {{ asset('images/accueil/accueil-banniere-1600.jpg') }} 1600w"
+             alt="" class="nv-hero-bg" width="1600" height="1200" fetchpriority="high" decoding="async">
+    </picture>
     <div class="nv-hero-voile"></div>
 
     <div class="container nv-hero-contenu">
@@ -82,15 +88,13 @@
 <section class="nv-apercu mt-n4">
     <div class="container">
         <div class="row g-3">
-            @foreach([
-                'images/images projets/Salle-formation.png',
-                'images/images projets/shutterstock_331468268.jpg',
-                'images/images projets/shutterstock_416635366.jpg',
-                'images/images projets/shutterstock_165355784.jpg',
-            ] as $image)
+            @foreach(['accueil-tuile-1', 'accueil-tuile-2', 'accueil-tuile-3', 'accueil-tuile-4'] as $tuile)
                 <div class="col-6 col-lg-3">
                     <div class="nv-tuile">
-                        <img src="{{ asset($image) }}" alt="">
+                        <picture>
+                            <source type="image/webp" srcset="{{ asset('images/accueil/' . $tuile . '.webp') }}">
+                            <img src="{{ asset('images/accueil/' . $tuile . '.jpg') }}" alt="" width="640" height="427" decoding="async">
+                        </picture>
                     </div>
                 </div>
             @endforeach
@@ -151,6 +155,8 @@
 @php
     $telephone = config('neovision.telephone');
     $courriel = config('neovision.email');
+    // Lien WhatsApp : numéro dédié s'il existe, sinon le numéro de téléphone (chiffres seulement, avec l'indicatif)
+    $whatsapp = preg_replace('/\D+/', '', config('neovision.whatsapp') ?: ($telephone ?? ''));
 @endphp
 <section class="pb-4" id="parcours-entreprise">
     <div class="container">
@@ -159,14 +165,15 @@
             <h2 class="fw-bold mb-1">Votre parcours <span class="text-danger">entreprise</span></h2>
             <p class="text-muted small mb-3">Former vos équipes, de la première prise de contact à la remise des attestations.</p>
 
-            {{-- Encart principal : tout se fait par appel, l'entreprise n'a rien à saisir --}}
+            {{-- Encart principal : une entreprise peut s'inscrire seule, mais le contact direct est plus rapide --}}
             <div class="nv-contact-band rounded-4 p-3 mb-4 d-flex flex-column flex-lg-row align-items-lg-center gap-3">
                 <span class="nv-icon-circle bg-danger flex-shrink-0"><i class="ri-phone-fill"></i></span>
                 <div class="flex-grow-1">
-                    <div class="fw-semibold">Le plus simple : contactez-nous</div>
+                    <div class="fw-semibold">Le plus simple : parlez-en directement avec nous</div>
                     <small class="text-muted">
-                        Un appel suffit. Nous créons votre compte entreprise, inscrivons vos collaborateurs
-                        et organisons vos classes : vous n'avez rien à saisir. Vous recevez ensuite vos accès.
+                        Vous pouvez créer un compte vous-même, mais un appel est plus rapide.
+                        Nous créons votre compte entreprise, inscrivons vos collaborateurs et organisons vos classes
+                        selon vos besoins. Vous recevez ensuite vos accès par e-mail.
                     </small>
                 </div>
                 <div class="d-flex flex-wrap gap-2 flex-shrink-0">
@@ -175,8 +182,13 @@
                             <i class="ri-phone-line me-1 align-middle"></i>Appeler {{ $telephone }}
                         </a>
                     @endif
+                    @if ($whatsapp)
+                        <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-4">
+                            <i class="ri-whatsapp-line me-1 align-middle"></i>WhatsApp
+                        </a>
+                    @endif
                     @if ($courriel)
-                        <a href="mailto:{{ $courriel }}" class="btn btn-outline-danger rounded-pill px-4">
+                        <a href="mailto:{{ $courriel }}" class="btn btn-success rounded-pill px-4">
                             <i class="ri-mail-line me-1 align-middle"></i>Nous écrire
                         </a>
                     @endif
@@ -185,11 +197,11 @@
 
             <div class="row g-4">
                 @foreach([
-                    ['ri-phone-line',          'Nous contacter',               'Un appel pour nous présenter votre besoin : cours, collaborateurs, dates.'],
-                    ['ri-building-2-line',     'Nous créons votre compte',     'Compte entreprise et enrôlement de vos collaborateurs : c\'est nous qui nous en occupons.'],
-                    ['ri-calendar-event-line', 'Session dédiée planifiée',     'Dates, lieu et formateurs : nous organisons vos classes.'],
-                    ['ri-line-chart-line',     'Suivre vos équipes',           'Présences, quiz et progression de chaque collaborateur.'],
-                    ['ri-award-line',          'Recevoir les attestations',    'Une attestation de formation pour chaque collaborateur.'],
+                    ['ri-phone-line',          'Contactez-nous',               'Présentez-nous votre besoin : cours souhaités, nombre de collaborateurs, dates.'],
+                    ['ri-building-2-line',     'Nous préparons votre compte',  'Nous créons votre compte entreprise et y inscrivons vos collaborateurs. Vous recevez vos accès.'],
+                    ['ri-calendar-event-line', 'Votre session est organisée',  'Nous fixons avec vous les dates, le lieu et le formateur.'],
+                    ['ri-line-chart-line',     'Vous suivez la progression',   'Présences, quiz et résultats de chaque collaborateur.'],
+                    ['ri-award-line',          'Chacun reçoit son attestation', 'Une attestation de formation est délivrée à chaque collaborateur.'],
                 ] as [$icone, $titre, $texte])
                     <div class="col-6 col-md-4 col-lg">
                         <div class="nv-etape">
@@ -261,10 +273,10 @@
                     'titre' => 'Calendrier des classes',
                     'simple' => true,
                     'legende' => [
-                        ['nv-cal-a-venir', 'À venir : pas encore commencée, inscriptions possibles jusqu\'au jour de début'],
-                        ['nv-cal-en-cours', 'En cours : déjà commencée, inscriptions closes'],
+                        ['nv-cal-a-venir', 'À venir : inscriptions ouvertes'],
+                        ['nv-cal-en-cours', 'En cours : inscriptions closes'],
                     ],
-                    'aide' => 'Comment lire ce calendrier : chaque classe a deux repères. « Début » (barre pleine) marque son premier jour, « Fin » (texte coloré, sans fond) son dernier jour, dans la couleur de son état. Passez la souris sur une barre pour voir les dates et le lieu, ou cliquez pour ouvrir le cours.',
+                    'aide' => 'Chaque barre marque le premier jour d\'une classe : le nom du cours, puis celui de la classe. Passez la souris dessus pour voir les dates et le lieu, ou cliquez pour ouvrir le cours et vous inscrire.',
                 ])
             </div>
         </div>
@@ -289,7 +301,7 @@
                             ['ri-tools-line',         'danger',  'Cours pratiques',         'Des contenus concrets, à appliquer tout de suite.'],
                             ['ri-user-star-line',     'primary', 'Formateurs accrédités',   'Des intervenants qualifiés pour chaque domaine.'],
                             ['ri-questionnaire-line', 'danger',  'Quiz et suivi',           'Testez vos connaissances et suivez votre progression.'],
-                            ['ri-building-line',      'primary', 'En centre ou en entreprise', 'Un tarif particulier ou entreprise adapté.'],
+                            ['ri-building-line',      'primary', 'Dans nos locaux ou chez vous', 'Un tarif particulier ou entreprise adapté.'],
                         ] as [$icone, $couleur, $titre, $texte])
                             <div class="col-6 col-md-3 nv-why-item">
                                 <span class="nv-icon-circle nv-icon-soft text-{{ $couleur }} bg-{{ $couleur }}-subtle mb-2">
@@ -319,20 +331,7 @@
 </section>
 
 {{-- ==================== PIED DE PAGE ==================== --}}
-<footer class="nv-footer py-3">
-    <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
-        <div>
-            <img src="{{ asset('images/logo_neovision.png') }}" alt="NEO VISION" height="28" class="mb-2 d-block">
-            <small class="text-muted">&copy; {{ date('Y') }} NEO VISION. Tous droits réservés.</small>
-        </div>
-        <div class="d-flex flex-wrap gap-3 align-items-center small">
-            <a href="{{ route('cours.catalogue') }}">Cours</a>
-            <a href="#pourquoi">À propos</a>
-            <a href="{{ route('login') }}">Connexion</a>
-            <a href="{{ route('register') }}">Inscription</a>
-        </div>
-    </div>
-</footer>
+@include('partials.footer-public')
 
 </div>{{-- /.nv-home --}}
 @endsection

@@ -15,14 +15,14 @@ class ClasseSeeder extends Seeder
 	public function run(): void
 	{
 		// On recupere chaque cours pour utiliser son identifiant comme cle etrangere.
-		$word = Cours::where('titre', 'Microsoft Word')->firstOrFail();
-		$excel = Cours::where('titre', 'Microsoft Excel')->firstOrFail();
-		$powerPoint = Cours::where('titre', 'Microsoft PowerPoint')->firstOrFail();
-		$devWeb = Cours::where('titre', 'Developpement Web - HTML, CSS, JavaScript')->firstOrFail();
-		$comptabilite = Cours::where('titre', 'Comptabilite generale')->firstOrFail();
-		$gestionProjet = Cours::where('titre', 'Gestion de projet')->firstOrFail();
-		$anglais = Cours::where('titre', 'Anglais professionnel')->firstOrFail();
-		$initiation = Cours::where('titre', 'Initiation a l\'informatique')->firstOrFail();
+		$word = Cours::where('titre', 'Word – Initiation')->firstOrFail();
+		$excel = Cours::where('titre', 'Excel – Initiation')->firstOrFail();
+		$powerPoint = Cours::where('titre', 'PowerPoint – Présentations efficaces')->firstOrFail();
+		$devWeb = Cours::where('titre', 'Python Essentials 1')->firstOrFail();
+		$comptabilite = Cours::where('titre', 'Excel – Intermédiaire')->firstOrFail();
+		$gestionProjet = Cours::where('titre', 'PRINCE2® Foundation')->firstOrFail();
+		$anglais = Cours::where('titre', 'Sensibilisation à la cybersécurité')->firstOrFail();
+		$initiation = Cours::where('titre', 'Windows 11 et bases de l\'informatique')->firstOrFail();
  
 		// Chaque classe represente une session avec ses propres dates et son lieu.
 		Classe::create([
@@ -30,6 +30,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-10-05',
 			'date_fin' => '2026-10-09',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $word->id,
 		]);
@@ -39,6 +41,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-12-07',
 			'date_fin' => '2026-12-11',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $word->id,
 		]);
@@ -48,6 +52,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-10-12',
 			'date_fin' => '2026-10-16',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $excel->id,
 		]);
@@ -57,6 +63,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-10-19',
 			'date_fin' => '2026-10-23',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $powerPoint->id,
 		]);
@@ -66,6 +74,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-11-02',
 			'date_fin' => '2026-11-20',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $devWeb->id,
 		]);
@@ -75,6 +85,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-11-23',
 			'date_fin' => '2026-12-04',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $comptabilite->id,
 		]);
@@ -84,6 +96,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-12-07',
 			'date_fin' => '2026-12-11',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $gestionProjet->id,
 		]);
@@ -93,6 +107,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => '2026-12-14',
 			'date_fin' => '2026-12-18',
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $anglais->id,
 		]);
@@ -106,6 +122,8 @@ class ClasseSeeder extends Seeder
 			'capacite_max' => 10,
 			'date_debut' => now()->subDays(2),
 			'date_fin' => now()->addDays(14),
+			'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
 			'lieu' => 'Libreville',
 			'cours_id' => $initiation->id,
 		]);

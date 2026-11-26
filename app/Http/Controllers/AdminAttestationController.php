@@ -58,6 +58,8 @@ class AdminAttestationController extends Controller
             'tousLesCours' => Cours::orderBy('titre')->get(['id', 'titre']),
             // Total général, indépendant de la recherche et de la page affichée
             'totalAttestations' => Attestation::count(),
+            'attestationsCeMois' => Attestation::whereBetween('created_at', [today()->startOfMonth(), today()->endOfMonth()->endOfDay()])->count(),
+            'stagiairesAttestes' => Attestation::distinct()->count('user_id'),
         ]);
     }
 

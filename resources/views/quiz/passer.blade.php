@@ -5,16 +5,19 @@
 @endsection
 
 @section('content')
-    @component('components.breadcrumb')
-        @slot('li_1')
-            <a href="{{ route('cours.show', $quiz->cours) }}">{{ $quiz->cours->titre }}</a>
-        @endslot
-        @slot('title')
-            Passer le quiz
-        @endslot
-    @endcomponent
+    {{-- Fil d'Ariane : seulement pour un utilisateur connecté (le visiteur n'a pas la barre du haut) --}}
+    @auth
+        @component('components.breadcrumb')
+            @slot('li_1')
+                <a href="{{ route('cours.show', $quiz->cours) }}">{{ $quiz->cours->titre }}</a>
+            @endslot
+            @slot('title')
+                Passer le quiz
+            @endslot
+        @endcomponent
+    @endauth
 
-<div>
+<div @guest class="pt-3" @endguest>
             <a href="{{ route('cours.show', $quiz->cours) }}"
         class="top-0 start-0 m-3 m-sm-4 z-3 text-black-50 text-decoration-none fw-medium">
             <i class="ri-arrow-left-line align-middle me-1"></i>
@@ -55,14 +58,33 @@
 
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">Terminer le quiz</button>
-                <button type="submit" form="form-annuler" class="btn btn-outline-danger">Annuler le quiz</button>
+                {{-- Ouvre la fenêtre de confirmation (au lieu de la boîte grise du navigateur) --}}
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalAnnulerQuiz">Annuler le quiz</button>
             </div>
         </form>
 
-            <form id="form-annuler" action="{{ route('quiz.tentative.annuler', $quiz) }}" method="POST"
-                onsubmit="return confirm('Annuler ce quiz ? Il sera supprimé.');">
+            <form id="form-annuler" action="{{ route('quiz.tentative.annuler', $quiz) }}" method="POST">
                 @csrf
             </form>
+    </div>
+</div>
+
+{{-- Fenêtre de confirmation d'annulation --}}
+<div class="modal fade" id="modalAnnulerQuiz" tabindex="-1" aria-labelledby="titreAnnulerQuiz" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <span class="avatar-md d-inline-block mb-3">
+                    <span class="avatar-title rounded-circle bg-danger-subtle text-danger fs-2"><i class="ri-error-warning-line"></i></span>
+                </span>
+                <h5 class="mb-2" id="titreAnnulerQuiz">Annuler ce quiz ?</h5>
+                <p class="text-muted mb-4">Vos réponses seront supprimées et ce quiz ne sera pas noté. Vous pourrez le recommencer plus tard.</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Continuer le quiz</button>
+                    <button type="submit" form="form-annuler" class="btn btn-danger">Oui, annuler</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

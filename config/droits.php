@@ -57,9 +57,6 @@ return [
     // Le super-admin n'est pas dans la liste ci-dessus : il a tous les droits partout.
     'super_admin' => ['libelle' => 'Super-admin'],
 
-    // Profil appliqué à un compte administrateur sans profil (par prudence : le plus limité).
-    'profil_par_defaut' => 'assistant',
-
     // Modules : clé => nom affiché dans le tableau récapitulatif
     'modules' => [
         'catalogue'    => 'Catalogue (cours, chapitres, catégories)',

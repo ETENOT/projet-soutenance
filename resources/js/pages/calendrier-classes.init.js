@@ -14,13 +14,13 @@ document.addEventListener('DOMContentLoaded', function () {
         return jour.getFullYear() + '-' + mois + '-' + numero;
     }
 
-    // Couleur d'une classe selon son état (vert = en cours, rouge = ma classe, bleu = à venir).
-    // Donnée directement à FullCalendar : le thème Velzon écrase sinon la couleur par du bleu.
+    // Couleur d'une classe selon son état (jaune-orangé = à venir, vert = en cours, rouge = ma classe).
     function couleurs(classNames) {
-        let couleur = '#1c7fc4';
-        if (classNames.indexOf('nv-cal-en-cours') !== -1) { couleur = '#0ab39c'; }
-        if (classNames.indexOf('nv-cal-inscrit') !== -1) { couleur = '#d8332b'; }
-        return { backgroundColor: couleur, borderColor: couleur };
+        let couleur = '#e8590c';
+        let texte = '#ffffff';
+        if (classNames.indexOf('nv-cal-en-cours') !== -1) { couleur = '#0a8f7c'; texte = '#ffffff'; }
+        if (classNames.indexOf('nv-cal-inscrit') !== -1) { couleur = '#d8332b'; texte = '#ffffff'; }
+        return { backgroundColor: couleur, borderColor: couleur, textColor: texte };
     }
 
     // Transforme une classe en éléments de calendrier
@@ -77,17 +77,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return div.innerHTML;
     }
 
-    // Mode simple : deux barres par classe, sans période teintée.
-    //  - « Début » : barre pleine le premier jour ;
-    //  - « Fin »   : barre blanche, texte coloré, le dernier jour (même couleur que le début).
-    // Chaque barre a deux lignes : « Début · cours » puis le nom de la classe (c'est lui qui
-    // distingue plusieurs classes d'un même cours, ex. « TEST 2 »). Dates et lieu : infobulle.
+    // Mode simple : UNE barre par classe, le jour de son début (pas de date de fin).
     function simplifier(classe) {
         const morceaux = classe.title.split(' · ');
-        // « Microsoft » est retiré pour que « Word », « Excel »… tiennent dans la case
         const nomCours = morceaux[0].replace(/^Microsoft\s+/i, '');
 
-        // Nom de la classe sans le nom du cours répété au début (« Word - Session… » -> « Session… »)
         let nomClasse = morceaux.slice(1).join(' · ');
         const brut = morceaux[0];
         if (nomClasse.toLowerCase().indexOf(brut.toLowerCase()) === 0) {
@@ -95,43 +89,20 @@ document.addEventListener('DOMContentLoaded', function () {
             if (reste) { nomClasse = reste; }
         }
 
-        const couleur = couleurs(classe.classNames || []).backgroundColor;
-        const premierJour = classe.start;
-        const dernierJour = veille(classe.end);
-        const commun = {
+        const c = couleurs(classe.classNames || []);
+
+        return [{
             allDay: true,
-            display: 'block',   // barre pleine : le thème colorerait sinon tout en bleu
+            display: 'block',
             url: classe.url,
-        };
-        const props = function (libelle) {
-            return Object.assign({}, classe.extendedProps, { ligne1: libelle + ' · ' + nomCours, ligne2: nomClasse });
-        };
-
-        const memeJour = premierJour === dernierJour;
-        const debut = Object.assign({}, commun, {
             title: nomCours + ' · ' + nomClasse,
-            start: premierJour,
-            backgroundColor: couleur,
-            borderColor: couleur,
+            start: classe.start,
+            backgroundColor: c.backgroundColor,
+            borderColor: c.borderColor,
+            textColor: c.textColor,
             classNames: (classe.classNames || []).concat('nv-cal-debut'),
-            extendedProps: props(memeJour ? 'Début et fin' : 'Début'),
-        });
-
-        if (memeJour) {
-            return [debut];
-        }
-
-        const fin = Object.assign({}, commun, {
-            title: nomCours + ' · ' + nomClasse,
-            start: dernierJour,
-            backgroundColor: '#ffffff',
-            borderColor: couleur,
-            textColor: couleur,
-            classNames: (classe.classNames || []).concat('nv-cal-fin'),
-            extendedProps: props('Fin'),
-        });
-
-        return [debut, fin];
+            extendedProps: Object.assign({}, classe.extendedProps, { ligne1: nomCours, ligne2: nomClasse }),
+        }];
     }
 
     document.querySelectorAll('.js-calendrier-classes').forEach(function (element) {

@@ -39,7 +39,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'must_change_password',
         'avatar',
         'role_id',
-        'profil_admin',
         'particulier_id',
         'entreprise_id',
     ];
@@ -208,20 +207,19 @@ class User extends Authenticatable implements MustVerifyEmail
     // Droits des administrateurs (profils et modules : voir config/droits.php)
     // ------------------------------------------------------------------
 
-    // super_admin, admin_centre ou assistant ; null si le compte n'est pas administrateur.
-    // Un administrateur sans profil enregistré reçoit le profil le plus limité.
+    public function estAdmin(): bool
+    {
+        return in_array($this->role?->nom, Role::ADMINS, true);
+    }
+
     public function profilAdmin(): ?string
     {
-        if ($this->role?->nom !== 'admin') {
-            return null;
-        }
-
-        return $this->profil_admin ?: config('droits.profil_par_defaut', 'assistant');
+        return $this->estAdmin() ? $this->role->nom : null;
     }
 
     public function estSuperAdmin(): bool
     {
-        return $this->profilAdmin() === 'super_admin';
+        return $this->role?->nom === 'super_admin';
     }
 
     public function libelleProfilAdmin(): ?string
@@ -248,6 +246,26 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return config("droits.profils.{$profil}.droits.{$module}", 'aucun');
+    }
+
+    public function profilsAttribuables(): array
+    {
+        if ($this->estSuperAdmin() || ($this->profilAdmin() === 'admin_centre' && $this->peut('utilisateurs', 'gestion'))) {
+            return ['admin_centre', 'assistant'];
+        }
+
+        return [];
+    }
+
+    public function peutGererAdmin(self $cible): bool
+    {
+        if ($this->estSuperAdmin()) {
+            return true;
+        }
+
+        return ! $cible->estSuperAdmin()
+            && $cible->id !== $this->id
+            && in_array($cible->profilAdmin(), $this->profilsAttribuables(), true);
     }
 
     // $user->peut('classes') = au moins la lecture ; $user->peut('classes', 'gestion') = créer/modifier/supprimer

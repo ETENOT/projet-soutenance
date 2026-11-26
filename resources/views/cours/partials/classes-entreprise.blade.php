@@ -12,4 +12,30 @@
         <strong>service client de NéoVision</strong> afin de faire programmer des classes.
         Elles apparaîtront ensuite dans <a href="{{ route('entreprise.sessions.index') }}">Mes sessions</a>.
     </p>
+
+    {{-- Moyens de contact (valeurs saisies dans .env : NEOVISION_TELEPHONE / WHATSAPP / EMAIL) --}}
+    @php
+        $nvTel = config('neovision.telephone');
+        $nvWhatsapp = preg_replace('/\D+/', '', config('neovision.whatsapp') ?: ($nvTel ?? ''));
+        $nvEmail = config('neovision.email');
+    @endphp
+    @if ($nvTel || $nvWhatsapp || $nvEmail)
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+            @if ($nvTel)
+                <a href="tel:{{ preg_replace('/[^\d+]/', '', $nvTel) }}" class="btn btn-danger">
+                    <i class="ri-phone-line align-middle me-1"></i>{{ $nvTel }}
+                </a>
+            @endif
+            @if ($nvWhatsapp)
+                <a href="https://wa.me/{{ $nvWhatsapp }}" target="_blank" rel="noopener" class="btn btn-success">
+                    <i class="ri-whatsapp-line align-middle me-1"></i>WhatsApp
+                </a>
+            @endif
+            @if ($nvEmail)
+                <a href="mailto:{{ $nvEmail }}?subject={{ rawurlencode('Classes pour mon entreprise : ' . ($cours->titre ?? '')) }}" class="btn btn-outline-danger">
+                    <i class="ri-mail-line align-middle me-1"></i>{{ $nvEmail }}
+                </a>
+            @endif
+        </div>
+    @endif
 </div>

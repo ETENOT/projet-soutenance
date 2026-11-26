@@ -296,7 +296,7 @@ class CoursResourceController extends Controller
      */
     private function autoriserDepot(Cours $cours): void
     {
-        if (Auth::user()->role?->nom === 'admin') {
+        if (Auth::user()->estAdmin()) {
             return;
         }
 
@@ -365,7 +365,7 @@ class CoursResourceController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        if ($user->role?->nom === 'admin') {
+        if ($user->estAdmin()) {
             return;
         }
 

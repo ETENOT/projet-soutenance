@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // L'ORDRE COMPTE : RoleSeeder doit tourner avant UserSeeder,
-        // car UserSeeder a besoin qu'un rôle "admin" existe déjà en base
+        // car UserSeeder a besoin que le rôle "super_admin" existe déjà en base
         $this->call([
             RoleSeeder::class,
             UserSeeder::class,

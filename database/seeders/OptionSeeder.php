@@ -125,7 +125,10 @@ class OptionSeeder extends Seeder
         ];
 
         foreach ($optionsParQuestion as $enonce => $options) {
-            $question = Question::where('enonce', $enonce)->firstOrFail();
+            $question = Question::where('enonce', $enonce)->first();
+if (! $question) {
+    continue;   // question de démo non créée (cours absent du vrai catalogue)
+}
 
             foreach ($options as $option) {
                 Option::create([

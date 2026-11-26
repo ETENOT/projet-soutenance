@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\NormaliseTelephones;
 use App\Models\Entreprise;
 use App\Models\Particulier;
+use App\Models\SessionFormation;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CompteAdminService;
@@ -66,6 +67,7 @@ class AdminEntrepriseController extends Controller
             'stats' => [
                 'entreprises' => Entreprise::count(),
                 'membres' => Particulier::whereNotNull('entreprise_id')->count(),
+                'sessions' => SessionFormation::count(),
             ],
         ]);
     }

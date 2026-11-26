@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\Storage;
  * Les dates sont calculées par rapport à AUJOURD'HUI : le scénario reste valable
  * quel que soit le jour où l'on relance le seeder.
  *
- * Tout est rattaché à UN SEUL cours (« Microsoft Word ») pour tout voir sur la même page.
+ * Tout est rattaché à UN SEUL cours (« Word – Initiation ») pour tout voir sur la même page.
  * Relancer seul : php artisan db:seed --class=ClasseScenariosSeeder
  */
 class ClasseScenariosSeeder extends Seeder
 {
     public function run(): void
     {
-        $cours = Cours::where('titre', 'Microsoft Word')->firstOrFail();
+        $cours = Cours::where('titre', 'Word – Initiation')->firstOrFail();
 
         // Photos de lieu : on copie quelques images du template dans le disque public
         // (le même emplacement que celui où ClasseController range les vraies photos).
@@ -89,6 +89,8 @@ class ClasseScenariosSeeder extends Seeder
                     'capacite_max' => 8,
                     'date_debut' => today()->addDays($s['debut']),
                     'date_fin' => today()->addDays($s['fin']),
+                    'heure_debut' => '08:00', // horaires de chaque jour de classe
+                    'heure_fin' => '12:00',
                     'lieu' => $s['lieu'],
                     'lieu_lien' => $s['lien'],
                     'lieu_image' => $s['image'],

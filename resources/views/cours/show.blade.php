@@ -88,15 +88,6 @@
                                 </span>
                             </div>
 
-                            {{-- Description conservée sous le titre --}}
-                            <p class="text-muted mb-3" style="line-height: 1.7;">
-                                @if($cours->description)
-                                    {{ $cours->description }}
-                                @else
-                                    Aucune description n'est disponible pour cette formation.
-                                @endif
-                            </p>
-
                             {{-- Note + nombre de classes --}}
                             <div class="d-flex flex-wrap align-items-center gap-4 small fw-semibold">
                                 <span>
@@ -235,10 +226,10 @@
                                     </tr>
 
                                     <tr>
-                                        <td class="text-muted">
+                                        <td class="text-muted align-top">
                                             <i class="ri-file-text-line text-danger me-2"></i>Description
                                         </td>
-                                        <td class="text-end fw-bold">
+                                        <td class="text-end fw-bold align-top">
                                             @if($cours->description)
                                                 {!! nl2br(e($cours->description)) !!}
                                             @else
@@ -458,6 +449,14 @@
                         </a>
                     @endif
 
+                    @php $coursALeQuiz = $cours->questions()->exists(); @endphp
+
+                    @if(!$coursALeQuiz)
+                        <div class="text-center text-muted py-4">
+                            <i class="ri-question-line fs-1 d-block mb-2"></i>
+                            <p class="mb-0">Ce cours n'a pas encore de quiz.</p>
+                        </div>
+                    @else
                     @auth
                         @if(auth()->user()->role?->nom === 'particulier')
                             <div class="col-12 col-sm-8 col-md-5 col-lg-4 px-0">
@@ -485,6 +484,10 @@
                             </div>
                         </div>
                     @endguest
+                    @endif
+                </div>
+            </div>
+        </div>
                 </div>
             </div>
         </div>

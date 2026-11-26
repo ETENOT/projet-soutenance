@@ -6,6 +6,12 @@
                 $simple (facultatif) : true = repères de début/fin sans période teintée
     L'initialisation est dans public/build/js/pages/calendrier-classes.init.js
 --}}
+
+<style>
+    .nv-cal-a-venir { --fc-event-bg-color: #e8590c; --fc-event-border-color: #e8590c; --fc-bg-event-color: #e8590c; }
+    .nv-cal-en-cours { --fc-event-bg-color: #0a8f7c; --fc-event-border-color: #0a8f7c; --fc-bg-event-color: #0a8f7c; }
+</style>
+
 <div class="card nv-calendrier mb-0">
     <div class="card-header">
         <h5 class="card-title mb-0">
@@ -24,6 +30,12 @@
             </div>
         @endif
 
+        @php
+            // Mode d'emploi affiché pour tous (visiteur ou connecté), sauf si la page fournit le sien
+            $aide = $aide ?? (! empty($simple)
+                ? 'Chaque barre marque le premier jour d\'une classe : le nom du cours, puis celui de la classe. Passez la souris dessus pour voir les dates et le lieu, ou cliquez pour ouvrir le cours.'
+                : null);
+        @endphp
         @if (! empty($aide))
             <p class="small text-muted mb-3">
                 <i class="ri-information-line me-1"></i>{{ $aide }}

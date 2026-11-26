@@ -11,21 +11,21 @@ class ChapitreSeeder extends Seeder
     public function run(): void
     {
         $chapitres = [
-            'Microsoft Word' => [
+            'Word – Initiation' => [
                 ['Découverte de Word', 'Ruban, onglets et barre d’accès rapide; création, enregistrement et navigation dans un document.'],
                 ['Mise en forme', 'Polices, styles, alignement, retraits, interlignes et listes.'],
                 ['Tableaux et mise en page', 'Insertion de tableaux et d’images; marges, orientation et sauts de page.'],
                 ['Documents avancés', 'Publipostage, table des matières, en-têtes, pieds de page et numérotation.'],
                 ['Révision et impression', 'Suivi des modifications, commentaires, export PDF et paramètres d’impression.'],
             ],
-            'Microsoft Excel' => [
+            'Excel – Initiation' => [
                 ['Prise en main des feuilles de calcul', 'Interface, classeurs, feuilles, saisie et mise en forme des données.'],
                 ['Formules et fonctions', 'Opérations de base, références relatives et absolues, fonctions courantes et gestion des erreurs.'],
                 ['Mise en forme et impression', 'Mise en forme conditionnelle, formats de nombres et préparation de la mise en page.'],
                 ['Tableaux croisés dynamiques', 'Création, filtrage, regroupement et actualisation des tableaux croisés dynamiques.'],
                 ['Graphiques et tableaux de bord', 'Choix d’un graphique et construction d’un tableau de bord simple.'],
             ],
-            'Microsoft PowerPoint' => [
+            'PowerPoint – Présentations efficaces' => [
                 ['Structurer une présentation', 'Définir le message, le plan, les masques et les sections.'],
                 ['Mettre en forme les diapositives', 'Choisir des thèmes, polices et couleurs; organiser la hiérarchie visuelle.'],
                 ['Images, schémas et animations', 'Insérer des images et des formes, créer des schémas et utiliser des animations sobres.'],
@@ -45,7 +45,7 @@ class ChapitreSeeder extends Seeder
                 ['Travaux de fin d’exercice', 'Amortissements, provisions, régularisations et clôture comptable.'],
                 ['Analyse financière', 'Indicateurs financiers, lecture d’un bilan et premières analyses.'],
             ],
-            'Gestion de projet' => [
+            'PRINCE2® Foundation' => [
                 ['Cadrage du projet', 'Identifier les besoins et parties prenantes, définir les objectifs et rédiger une note de cadrage.'],
                 ['Planification et suivi', 'Découper les tâches, établir un calendrier et suivre le budget.'],
                 ['Gestion des risques', 'Identifier, évaluer et prioriser les risques; préparer des mesures de réduction.'],
@@ -59,7 +59,7 @@ class ChapitreSeeder extends Seeder
                 ['Présenter et négocier', 'Préparer une présentation commerciale et conduire une négociation.'],
                 ['Entretien et expression orale', 'Préparer un entretien et s’entraîner à répondre aux questions fréquentes.'],
             ],
-            'Initiation a l\'informatique' => [
+            'Windows 11 et bases de l\'informatique' => [
                 ['Ordinateur et système', 'Composants, système d’exploitation, souris, clavier et raccourcis.'],
                 ['Fichiers et dossiers', 'Créer, renommer, déplacer et organiser des fichiers et dossiers.'],
                 ['Internet et messagerie', 'Utiliser un navigateur, rechercher des informations et gérer une messagerie.'],
@@ -108,7 +108,10 @@ class ChapitreSeeder extends Seeder
         ];
 
         foreach ($chapitres as $titreCours => $liste) {
-            $cours = Cours::where('titre', $titreCours)->firstOrFail();
+            $cours = Cours::where('titre', $titreCours)->first();
+if (! $cours) {
+    continue;   // ancien cours de démo absent du vrai catalogue
+}
             $cours->chapitres()->delete();
 
             foreach ($liste as $index => [$titre, $contenu]) {

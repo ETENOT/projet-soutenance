@@ -10,7 +10,7 @@
 
     {{-- ===== Côté image (caché sur téléphone et tablette) ===== --}}
     <aside class="nv-auth-visuel">
-        <img src="{{ asset('images/images projets/bat-NV.jpeg') }}" alt="" class="nv-auth-bg">
+        <img src="{{ asset('images/accueil/accueil-banniere-960.jpg') }}" alt="" class="nv-auth-bg" decoding="async">
         <div class="nv-auth-voile"></div>
 
         <div class="nv-auth-visuel-contenu">
@@ -30,7 +30,7 @@
                 <ul class="nv-auth-points list-unstyled mb-0">
                     @foreach ([
                         ['ri-book-open-line',    'Des cours et des quiz pour progresser à votre rythme'],
-                        ['ri-group-line',        'Des classes en centre ou dans votre entreprise'],
+                        ['ri-group-line', 'Des classes dans nos locaux ou dans votre entreprise'],
                         ['ri-award-line',        'Une attestation à la fin de votre formation'],
                     ] as [$icone, $texte])
                         <li><span><i class="{{ $icone }}"></i></span>{{ $texte }}</li>
@@ -56,6 +56,18 @@
                 <img src="{{ asset('images/logo_neovision.png') }}" alt="NEO VISION" height="44">
             </a>
 
+            <style>
+                /* Page figée sur grand écran : seule la colonne du formulaire défile si elle est trop longue */
+                @media (min-width: 992px) {
+                    html, body { height: 100%; overflow: hidden; }
+                    .nv-auth { height: 100vh; min-height: 0; overflow: hidden; }
+                    .nv-auth-formulaire { height: 100vh; overflow-y: auto; }
+                }
+                
+                input[type="password"]::-ms-reveal,
+                input[type="password"]::-ms-clear { display: none; }
+                input[type="password"]::-webkit-credentials-auto-fill-button { display: none !important; }
+            </style>
             @yield('formulaire')
         </div>
     </main>

@@ -25,7 +25,7 @@
 
     {{-- ===== Statistiques ===== --}}
     <div class="row g-2 mb-3">
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-6 col-xl-4">
             <div class="card border shadow-sm h-100 mb-0">
                 <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
                     <span class="avatar-sm flex-shrink-0">
@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-6 col-xl-4">
             <div class="card border shadow-sm h-100 mb-0">
                 <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
                     <span class="avatar-sm flex-shrink-0">
@@ -48,6 +48,20 @@
                     <div>
                         <h5 class="fw-bold mb-0">{{ $classesSansFormateur }}</h5>
                         <p class="text-muted mb-0 fs-12">Classes ouvertes sans formateur</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-4">
+            <div class="card border shadow-sm h-100 mb-0">
+                <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
+                    <span class="avatar-sm flex-shrink-0">
+                        <span class="avatar-title rounded-3 bg-success-subtle text-success fs-4"><i class="ri-calendar-check-line"></i></span>
+                    </span>
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ $formateursActifs }}</h5>
+                        <p class="text-muted mb-0 fs-12">Formateurs avec une classe en cours ou à venir</p>
                     </div>
                 </div>
             </div>

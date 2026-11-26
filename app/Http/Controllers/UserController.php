@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -62,7 +63,8 @@ class UserController extends Controller
         // (array) : les anciens liens ?role=particulier (simple texte) continuent de fonctionner.
         $roles = array_values(array_intersect((array) $request->input('role', []), self::ROLES));
         if ($roles) {
-            $query->whereHas('role', fn ($q) => $q->whereIn('nom', $roles));
+            $nomsRoles = in_array('admin', $roles, true) ? array_merge($roles, Role::ADMINS) : $roles;
+            $query->whereHas('role', fn ($q) => $q->whereIn('nom', $nomsRoles));
         }
 
         // --- Filtre rapide : au moins une inscription avec paiement ---
@@ -98,7 +100,7 @@ class UserController extends Controller
             'stats' => [
                 'particuliers' => $compter('particulier'),
                 'entreprises'  => $compter('entreprise'),
-                'admins'       => $compter('admin'),
+                'admins'       => User::whereHas('role', fn ($q) => $q->whereIn('nom', Role::ADMINS))->count(),
                 'formateurs'   => $compter('formateur'),
                 'total'        => User::count(),
             ],
@@ -126,7 +128,7 @@ class UserController extends Controller
 
             // Mêmes protections que le bouton de suppression individuel :
             // ni un compte administrateur, ni son propre compte.
-            if ($utilisateur->role?->nom === 'admin' || $utilisateur->id === Auth::id()) {
+            if ($utilisateur->estAdmin() || $utilisateur->id === Auth::id()) {
                 $ignores[] = "{$utilisateur->name} : compte protégé (administrateur ou vous-même)";
                 continue;
             }
@@ -172,7 +174,7 @@ class UserController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'role_id' => $data['role_id'],
-            ] + $this->profilAdminAEnregistrer($nomRole, $data);
+            ];
 
             if ($nomRole === 'particulier') {
                 $compte['particulier_id'] = Particulier::create($this->profilParticulier($data))->id;
@@ -206,7 +208,7 @@ class UserController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'role_id' => $data['role_id'],
-            ] + $this->profilAdminAEnregistrer($nomRole, $data, $user);
+            ];
 
             // Mot de passe : modifié seulement s'il est renseigné
             if (filled($data['password'] ?? null)) {
@@ -247,10 +249,10 @@ class UserController extends Controller
         }
 
         // Comptes administrateurs : seul le super-admin peut en supprimer, jamais le super-admin lui-même.
-        if ($user->role?->nom === 'admin') {
-            if (! Auth::user()->estSuperAdmin()) {
+        if ($user->estAdmin()) {
+            if (! Auth::user()->peutGererAdmin($user)) {
                 return redirect()->route('admin.users.index')
-                    ->with('error', 'Seul le super-administrateur peut supprimer un compte administrateur.');
+                    ->with('error', 'Vous ne pouvez pas supprimer ce compte administrateur.');
             }
             if ($user->estSuperAdmin()) {
                 return redirect()->route('admin.users.index')
@@ -277,27 +279,27 @@ class UserController extends Controller
     {
         $acteur = $request->user();
 
-        // Seul le super-admin touche aux comptes administrateurs (création, modification)
-        if ($user?->role?->nom === 'admin' && ! $acteur->estSuperAdmin()) {
-            abort(403, 'Seul le super-administrateur peut modifier un compte administrateur.');
+        if ($user?->estAdmin() && ! $acteur->peutGererAdmin($user)) {
+            abort(403, 'Vous ne pouvez pas modifier ce compte administrateur.');
         }
 
-        // Un compte admin ne peut pas être transformé en autre rôle depuis cette page.
-        if ($user?->role?->nom === 'admin') {
+        if ($user?->estSuperAdmin()) {
             $request->merge(['role_id' => $user->role_id]);
         }
 
-        // Nom du rôle choisi (particulier, entreprise, formateur, admin), pour savoir quels champs exiger
         $nomRole = Role::whereKey($request->input('role_id'))->value('nom');
+        $estProfilAdmin = in_array($nomRole, Role::ADMINS, true);
 
-        if ($nomRole === 'admin' && ! $acteur->estSuperAdmin()) {
-            abort(403, 'Seul le super-administrateur peut créer un compte administrateur.');
+        if ($estProfilAdmin && $nomRole !== 'super_admin' && ! in_array($nomRole, $acteur->profilsAttribuables(), true)) {
+            abort(403, 'Vous ne pouvez pas attribuer ce profil.');
         }
 
-        // Le profil n'a de sens que pour un administrateur, et jamais pour changer celui du super-admin
-        $profilObligatoire = $nomRole === 'admin' && ! $user?->estSuperAdmin();
-        if (! $profilObligatoire) {
-            $request->request->remove('profil_admin');
+        if ($nomRole === 'super_admin' && ! $user?->estSuperAdmin()) {
+            throw ValidationException::withMessages(['role_id' => 'Le profil super-admin ne peut pas être attribué.']);
+        }
+
+        if ($user?->estAdmin() && ! $estProfilAdmin) {
+            throw ValidationException::withMessages(['role_id' => 'Un compte administrateur ne peut pas devenir un autre type de compte.']);
         }
 
         // Les champs d'un autre rôle sont ignorés (ex. un téléphone envoyé pour un formateur) :
@@ -324,8 +326,6 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'role_id' => ['required', 'exists:roles,id'],
-            'profil_admin' => [Rule::requiredIf($profilObligatoire), 'nullable', Rule::in(array_keys(config('droits.profils')))],
-
             // Champs du particulier : obligatoires seulement pour ce rôle
             'telephone' => [Rule::requiredIf($nomRole === 'particulier'), 'nullable', 'string', 'max:20', 'regex:/^\+[1-9]\d{6,14}$/'],
             'date_de_naissance' => ['nullable', 'date', 'before_or_equal:today'],
@@ -338,8 +338,6 @@ class UserController extends Controller
         ], [
             'role_id.required' => 'Choisissez un type de compte.',
             'role_id.exists' => 'Ce type de compte n\'existe pas.',
-            'profil_admin.required' => 'Choisissez le profil de cet administrateur.',
-            'profil_admin.in' => 'Ce profil n\'existe pas.',
             'telephone.required' => 'Le téléphone est obligatoire pour un particulier.',
             'telephone.regex' => 'Le téléphone doit être au format international, par exemple +24177123456.',
             'date_de_naissance.before_or_equal' => 'La date de naissance ne peut pas être dans le futur.',
@@ -351,24 +349,6 @@ class UserController extends Controller
         ]);
 
         return [$data, $nomRole];
-    }
-
-    /**
-     * Profil d'administrateur à enregistrer avec le compte :
-     * - pas administrateur : aucun profil ;
-     * - modification du super-admin : on ne touche pas à son profil ;
-     * - sinon : le profil choisi dans la liste.
-     */
-    private function profilAdminAEnregistrer(?string $nomRole, array $data, ?User $user = null): array
-    {
-        if ($nomRole !== 'admin') {
-            return ['profil_admin' => null];
-        }
-        if ($user?->estSuperAdmin()) {
-            return [];
-        }
-
-        return ['profil_admin' => $data['profil_admin']];
     }
 
     private function profilParticulier(array $data): array

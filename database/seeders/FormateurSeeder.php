@@ -42,9 +42,9 @@ class FormateurSeeder extends Seeder
         // ---------------------------------------------------------------
         // 2. Les classes du formateur (un cas par état)
         // ---------------------------------------------------------------
-        $initiation = Cours::where('titre', 'Initiation a l\'informatique')->firstOrFail();
-        $word = Cours::where('titre', 'Microsoft Word')->firstOrFail();
-        $excel = Cours::where('titre', 'Microsoft Excel')->firstOrFail();
+        $initiation = Cours::where('titre', 'Windows 11 et bases de l\'informatique')->firstOrFail();
+        $word = Cours::where('titre', 'Word – Initiation')->firstOrFail();
+        $excel = Cours::where('titre', 'Excel – Initiation')->firstOrFail();
 
         // EN COURS : on réutilise la classe créée par ClasseSeeder (commencée il y a 2 jours)
         $enCours = Classe::where('cours_id', $initiation->id)
@@ -58,6 +58,8 @@ class FormateurSeeder extends Seeder
             'capacite_max' => 10,
             'date_debut' => now()->subDays(20),
             'date_fin' => now()->subDays(10),
+            'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
             'lieu' => 'Libreville',
             'cours_id' => $word->id,
             'formateur_id' => $formateur->id,
@@ -69,6 +71,8 @@ class FormateurSeeder extends Seeder
             'capacite_max' => 8,
             'date_debut' => now()->addDays(10),
             'date_fin' => now()->addDays(14),
+            'heure_debut' => '08:00', // horaires de chaque jour de classe
+            'heure_fin' => '12:00',
             'lieu' => 'Port-Gentil',
             'cours_id' => $excel->id,
             'formateur_id' => $formateur->id,
@@ -118,14 +122,15 @@ class FormateurSeeder extends Seeder
         // ---------------------------------------------------------------
         // 6. Présences de la classe TERMINÉE (pour tester la fermeture et les attestations)
         //    Alice : présente à tous les jours      -> 100 %  -> attestation
-        //    Brice : présent un jour sur deux       -> ~50 %  -> attestation (seuil atteint)
-        //    Carine : présente un seul jour         -> < 50 % -> PAS d'attestation
+        //    Brice : présent un jour sur quatre       -> >=75 %  -> attestation (seuil atteint)
+        //    Carine : présente un seul jour         -> < 75% -> PAS d'attestation
         // ---------------------------------------------------------------
         $jours = $terminee->joursDeFormation();
 
         foreach ($jours as $index => $jour) {
             $this->marquer($terminee, $alice, $jour, true);
-            $this->marquer($terminee, $brice, $jour, $index % 2 === 0);
+            // Absent uniquement les 4e, 8e, 12e jours : au moins 75% de présence quel que soit le nombre de jours
+            $this->marquer($terminee, $brice, $jour, $index % 4 !== 3);
             $this->marquer($terminee, $carine, $jour, $index === 0);
         }
 

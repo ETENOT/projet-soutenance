@@ -17,7 +17,10 @@ class RoleMiddleware
 
         // Vérifie que le rôle de l'utilisateur correspond
         // au rôle demandé par la route.
-        if ($request->user()->role->nom !== $role) {
+        $autorise = $role === 'admin'
+            ? $request->user()->estAdmin()
+            : $request->user()->role->nom === $role;
+        if (! $autorise) {
             abort(403);
         }
 

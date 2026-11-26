@@ -11,17 +11,17 @@ class QuestionSeeder extends Seeder
     public function run(): void
     {
         $questionsParCours = [
-            'Microsoft Word' => [
+            'Word – Initiation' => [
                 'Quel logiciel permet de créer des documents texte ?',
                 'Quelle fonctionnalité permet de mettre un texte en évidence ?',
             ],
 
-            'Microsoft Excel' => [
+            'Excel – Initiation' => [
                 'Quel symbole commence généralement une formule Excel ?',
                 'Quelle fonction permet d additionner plusieurs cellules ?',
             ],
 
-            'Microsoft PowerPoint' => [
+            'PowerPoint – Présentations efficaces' => [
                 'Quel élément compose principalement une présentation PowerPoint ?',
                 'Quelle fonctionnalité permet de changer le passage entre deux diapositives ?',
             ],
@@ -36,7 +36,7 @@ class QuestionSeeder extends Seeder
                 'Que représente une charge en comptabilité ?',
             ],
 
-            'Gestion de projet' => [
+            'PRINCE2® Foundation' => [
                 'Quel outil permet de représenter les tâches dans le temps ?',
                 'Quelle étape consiste à définir les objectifs du projet ?',
             ],
@@ -46,14 +46,17 @@ class QuestionSeeder extends Seeder
                 'Quelle formule peut commencer un email professionnel ?',
             ],
 
-            'Initiation a l\'informatique' => [
+            'Windows 11 et bases de l\'informatique' => [
                 'Quel périphérique permet de saisir du texte ?',
                 'Quel outil permet de naviguer sur Internet ?',
             ],
         ];
 
         foreach ($questionsParCours as $titreCours => $questions) {
-            $cours = Cours::where('titre', $titreCours)->firstOrFail();
+            $cours = Cours::where('titre', $titreCours)->first();
+if (! $cours) {
+    continue;   // ancien cours de démo absent du vrai catalogue
+}
 
             foreach ($questions as $enonce) {
                 Question::create([

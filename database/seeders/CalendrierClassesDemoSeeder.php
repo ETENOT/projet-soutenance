@@ -15,10 +15,10 @@ class CalendrierClassesDemoSeeder extends Seeder
     public function run(): void
     {
         $sessions = [
-            ['Microsoft Word', 'Session calendrier +N'],
-            ['Microsoft Excel', 'Session calendrier +N'],
-            ['Microsoft PowerPoint', 'Session calendrier +N'],
-            ['Gestion de projet', 'Session calendrier +N'],
+            ['Word – Initiation', 'Session calendrier +N'],
+            ['Excel – Initiation', 'Session calendrier +N'],
+            ['PowerPoint – Présentations efficaces', 'Session calendrier +N'],
+            ['PRINCE2® Foundation', 'Session calendrier +N'],
         ];
 
         $debut = today()->addDays(2);
@@ -35,6 +35,8 @@ class CalendrierClassesDemoSeeder extends Seeder
                     'capacite_max' => 8,
                     'date_debut' => $debut,
                     'date_fin' => $fin,
+                    'heure_debut' => '08:00', // horaires de chaque jour de classe
+                    'heure_fin' => '12:00',
                     'lieu' => 'Libreville',
                 ]
             );

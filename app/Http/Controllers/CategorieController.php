@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categorie;
+use App\Models\Cours;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,8 @@ class CategorieController extends Controller
             'categories' => $categories,
             // Total sur toute la base (pas seulement la page ni la recherche)
             'nombreCategories' => Categorie::count(),
+            'coursAuCatalogue' => Cours::count(),
+            'categoriesVides' => Categorie::doesntHave('cours')->count(),
         ]);
     }
 

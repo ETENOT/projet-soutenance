@@ -13,8 +13,8 @@ use Illuminate\Database\Seeder;
  *
  * Cours couverts : ceux qui ont des stagiaires de test inscrits (voir FormateurSeeder) :
  *  - Initiation à l'informatique (classe EN COURS : Alice, Brice, Carine, David) ;
- *  - Microsoft Word             (classe TERMINÉE : mêmes stagiaires) ;
- *  - Microsoft Excel            (classe À VENIR : Alice).
+ *  - Word – Initiation           (classe TERMINÉE : mêmes stagiaires) ;
+ *  - Excel – Initiation          (classe À VENIR : Alice).
  * Les autres cours n'ont pas de questions de chapitre : leur parcours affiche
  * « Pas encore de quiz pour cette étape » (cas de test d'une étape vide).
  *
@@ -34,7 +34,7 @@ class QuestionChapitreSeeder extends Seeder
 
         // titre du cours => [ ordre du chapitre => [ [énoncé, bonne réponse, mauvaise 1, mauvaise 2, mauvaise 3], ... ] ]
         $questions = [
-            'Initiation a l\'informatique' => [
+            'Windows 11 et bases de l\'informatique' => [
                 1 => [ // Ordinateur et système
                     ['Quel composant exécute les instructions des programmes ?', 'Le processeur', 'L’écran', 'Le clavier', 'L’imprimante'],
                     ['Lequel de ces logiciels est un système d’exploitation ?', 'Windows', 'Word', 'Chrome', 'Excel'],
@@ -57,7 +57,7 @@ class QuestionChapitreSeeder extends Seeder
                 ],
             ],
 
-            'Microsoft Word' => [
+            'Word – Initiation' => [
                 1 => [ // Découverte de Word
                     ['Comment s’appelle la bande d’onglets en haut de la fenêtre de Word ?', 'Le ruban', 'La barre d’état', 'Le volet de navigation', 'La règle'],
                     ['Quel onglet contient les commandes de police et de paragraphe ?', 'Accueil', 'Insertion', 'Révision', 'Affichage'],
@@ -85,7 +85,7 @@ class QuestionChapitreSeeder extends Seeder
                 ],
             ],
 
-            'Microsoft Excel' => [
+            'Excel – Initiation' => [
                 1 => [ // Prise en main des feuilles de calcul
                     ['Comment s’appelle l’intersection d’une ligne et d’une colonne ?', 'Une cellule', 'Une feuille', 'Un classeur', 'Une plage'],
                     ['Quelle est l’adresse de la cellule située colonne B, ligne 3 ?', 'B3', '3B', 'B:3', 'C2'],
@@ -117,9 +117,9 @@ class QuestionChapitreSeeder extends Seeder
         // « Noté sur » de démonstration (les autres cours gardent NULL = toutes les questions)
         $reglages = [
             // Excel : 2 questions tirées au hasard sur 3 par chapitre, et un quiz final noté sur 8 (sur 15)
-            'Microsoft Excel' => ['chapitre' => 2, 'final' => 8],
+            'Excel – Initiation' => ['chapitre' => 2, 'final' => 8],
             // Word : chapitres complets (3 questions), quiz final noté sur 10 (sur 15)
-            'Microsoft Word'  => ['chapitre' => null, 'final' => 10],
+            'Word – Initiation'  => ['chapitre' => null, 'final' => 10],
         ];
 
         foreach ($questions as $titreCours => $parChapitre) {

@@ -64,7 +64,7 @@
                     $forumsNonLus = Auth::check() ? \App\Models\MessageForum::nombreForumsNonLus(Auth::user()) : 0;
                 @endphp
 
-                @if (Auth::user()?->role?->nom === 'admin')
+                @if (Auth::user()?->estAdmin())
 
                     {{-- ================================
                          TABLEAU DE BORD

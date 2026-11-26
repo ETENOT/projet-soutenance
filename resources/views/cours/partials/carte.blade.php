@@ -73,10 +73,6 @@
             @endif
         </div>
 
-        <p class="text-muted small mb-0 text-truncate">
-            {{ $unCours->description ?: 'Description à venir pour ce cours.' }}
-        </p>
-
         {{-- Informations --}}
         <div class="d-flex gap-3 text-muted small border-top py-2 mt-2">
             <span><i class="ri-book-open-line me-1"></i>{{ $unCours->chapitres_count }} chapitre(s)</span>

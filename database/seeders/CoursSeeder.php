@@ -8,41 +8,46 @@ use Illuminate\Database\Seeder;
 
 class CoursSeeder extends Seeder
 {
+    // PRIX PROVISOIRES : le catalogue 2027 indique « Nous consulter » (aucun tarif publié).
+    // Les prix sont obligatoires dans l'application : on en calcule un d'après la durée.
+    // À corriger dans l'espace admin (ou ici) dès que NEO VISION donne sa grille.
+    private const PRIX_HEURE_PARTICULIER = 1800;   // FCFA par heure de formation
+    private const COEF_ENTREPRISE = 1.6;           // l'entreprise paie 1,6 × le tarif particulier
+
+    /**
+     * Les vraies formations du catalogue NEO VISION 2027 (catalogue_formations.json, clé "formations").
+     * updateOrCreate sur le titre : on peut relancer le seeder sans créer de doublons.
+     */
     public function run(): void
     {
-        $formations = [
-            ['Microsoft Word', 'Bureautique', 'Apprendre à créer et mettre en forme des documents professionnels.', 25000, 40000],
-            ['Microsoft Excel', 'Bureautique', 'Apprendre à utiliser les tableaux, les formules et les graphiques.', 25000, 40000],
-            ['Microsoft PowerPoint', 'Bureautique', 'Apprendre à créer des présentations professionnelles.', 25000, 40000],
-            ['Developpement Web - HTML, CSS, JavaScript', 'Développement web', 'Apprendre les bases de la création de sites web.', 150000, 250000],
-            ['Comptabilite generale', 'Comptabilité', 'Découvrir les principes essentiels de la comptabilité.', 100000, 180000],
-            ['Gestion de projet', 'Gestion de projet', 'Apprendre à organiser et piloter un projet efficacement.', 130000, 220000],
-            ['Anglais professionnel', 'Langues', 'Développer son anglais dans un contexte professionnel.', 90000, 150000],
-            ['Initiation a l\'informatique', 'Bureautique', 'Découvrir l’ordinateur, les fichiers, internet et les outils de base.', 25000, 40000],
-            ['Gestion du temps et productivité', 'Développement personnel', 'Organiser son travail et mieux gérer ses priorités au quotidien.', 45000, 75000],
-            ['Marketing numérique', 'Marketing', 'Construire une présence en ligne et mesurer ses résultats.', 70000, 120000],
-            ['Initiation à la cybersécurité', 'Informatique', 'Adopter les bons réflexes pour protéger ses comptes et ses données.', 55000, 90000],
-            ['Gestion des ressources humaines', 'Ressources humaines', 'Découvrir les pratiques essentielles de gestion des équipes.', 85000, 145000],
-            ['Entrepreneuriat et création d’entreprise', 'Entrepreneuriat', 'Structurer une idée et préparer les premières étapes d’un projet.', 65000, 110000],
-            ['Communication professionnelle', 'Communication', 'Améliorer ses échanges écrits et oraux en milieu professionnel.', 50000, 85000],
-            ['Service client et relation commerciale', 'Commerce', 'Accueillir les clients, comprendre leurs besoins et suivre leurs demandes.', 60000, 100000],
-            ['Analyse de données avec Excel', 'Bureautique', 'Préparer, analyser et présenter des données avec Excel.', 75000, 125000],
-            ['Comptabilité et gestion de trésorerie', 'Comptabilité', 'Suivre les opérations courantes et anticiper les besoins de trésorerie.', 80000, 135000],
-            ['Design graphique avec Canva', 'Communication visuelle', 'Créer des visuels cohérents pour des supports numériques et imprimés.', 50000, 85000],
-        ];
+        $catalogue = json_decode(file_get_contents(base_path('catalogue_formations.json')), true);
 
-        foreach ($formations as [$titre, $nomCategorie, $description, $prixParticulier, $prixEntreprise]) {
-            $categorie = Categorie::where('nom', $nomCategorie)->firstOrFail();
+        $nomParTheme = collect($catalogue['themes'])->pluck('nom', 'code');
 
-            Cours::updateOrCreate(
-                ['titre' => $titre],
+        foreach ($catalogue['formations'] as $f) {
+            $categorie = Categorie::where('nom', $nomParTheme[$f['theme']])->firstOrFail();
+
+            $prixParticulier = (int) (round($f['duree_heures'] * self::PRIX_HEURE_PARTICULIER / 5000) * 5000);
+            $prixEntreprise = (int) (round($prixParticulier * self::COEF_ENTREPRISE / 5000) * 5000);
+
+            $cours = Cours::updateOrCreate(
+                ['titre' => $f['titre']],
                 [
                     'categorie_id' => $categorie->id,
-                    'description' => $description,
+                    // Accroche + durée + certification du catalogue, en une seule description
+                    'description' => $f['accroche']
+                        . ' Durée : ' . $f['duree_libelle'] . '.'
+                        . ($f['certification'] ? ' Certification : ' . $f['certification'] . '.' : ''),
                     'prix_particulier' => $prixParticulier,
                     'prix_entreprise' => $prixEntreprise,
                 ]
             );
+
+            // Le programme du catalogue devient les chapitres du cours (un point = un chapitre)
+            $cours->chapitres()->delete();
+            foreach ($f['programme'] as $index => $titreChapitre) {
+                $cours->chapitres()->create(['titre' => $titreChapitre, 'ordre' => $index + 1]);
+            }
         }
     }
 }

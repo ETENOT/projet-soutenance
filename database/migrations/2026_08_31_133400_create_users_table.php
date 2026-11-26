@@ -33,9 +33,6 @@ class CreateUsersTable extends Migration
                 // Empêche la suppression d'un rôle s'il est encore utilisé par un utilisateur dans cette table.
                 ->restrictOnDelete();
 
-            // Seulement pour les administrateurs : super_admin, admin_centre ou assistant (voir config/droits.php)
-            $table->string('profil_admin', 30)->nullable();
-
             // 1-1 : un particulier ne peut être rattaché qu'à un seul utilisateur
             $table->foreignId('particulier_id')
                 ->nullable()

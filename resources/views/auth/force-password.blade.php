@@ -10,6 +10,11 @@
 {{-- Page affichée à la première connexion d'un compte créé par un administrateur :
      le mot de passe par défaut doit être remplacé avant d'accéder à la plateforme. --}}
 @section('formulaire')
+<style>
+    input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear { display: none; }
+    input[type="password"]::-webkit-credentials-auto-fill-button { display: none !important; }
+</style>
 
     <h2 class="fw-bold mb-1">Bienvenue, {{ auth()->user()->name }}</h2>
     <p class="text-muted mb-4">

@@ -17,7 +17,7 @@
 
     {{-- ===== Statistique ===== --}}
     <div class="row g-2 mb-3">
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-6 col-xl-4">
             <div class="card border shadow-sm h-100 mb-0">
                 <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
                     <span class="avatar-sm flex-shrink-0">
@@ -26,6 +26,34 @@
                     <div>
                         <h5 class="fw-bold mb-0">{{ $totalAttestations }}</h5>
                         <p class="text-muted mb-0 fs-12">Attestations délivrées</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-4">
+            <div class="card border shadow-sm h-100 mb-0">
+                <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
+                    <span class="avatar-sm flex-shrink-0">
+                        <span class="avatar-title rounded-3 bg-primary-subtle text-primary fs-4"><i class="ri-calendar-event-line"></i></span>
+                    </span>
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ $attestationsCeMois }}</h5>
+                        <p class="text-muted mb-0 fs-12">Délivrées ce mois-ci</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-4">
+            <div class="card border shadow-sm h-100 mb-0">
+                <div class="card-body d-flex align-items-center gap-2 py-2 px-3">
+                    <span class="avatar-sm flex-shrink-0">
+                        <span class="avatar-title rounded-3 bg-info-subtle text-info fs-4"><i class="ri-user-3-line"></i></span>
+                    </span>
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ $stagiairesAttestes }}</h5>
+                        <p class="text-muted mb-0 fs-12">Stagiaires attestés</p>
                     </div>
                 </div>
             </div>

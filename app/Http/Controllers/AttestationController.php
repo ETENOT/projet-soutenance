@@ -14,7 +14,7 @@ class AttestationController extends Controller
     private function verifierAcces(Attestation $attestation): void
     {
         $user = Auth::user();
-        $estAdmin = $user->role?->nom === 'admin';
+        $estAdmin = $user->estAdmin();
 
         abort_unless(
             $attestation->user_id === $user->id || $estAdmin,

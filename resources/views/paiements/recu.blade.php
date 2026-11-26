@@ -4,52 +4,59 @@
     <meta charset="utf-8">
     <title>Reçu {{ $paiement->numero_recu }}</title>
 
-    {{-- Document autonome (il n'étend pas layouts.master) : le CSS est ici car dompdf
-         ne charge pas les feuilles compilées de Velzon. Mise en page en tableaux (dompdf
-         ne gère ni flexbox ni grid). Police DejaVu Sans pour les accents.
-         Format : petit reçu A6 paysage, sobre (noir et blanc, le logo est la seule couleur). --}}
+    {{-- FORMAT : une feuille A4 portrait avec DEUX reçus identiques (horizontaux) l'un sous l'autre :
+         « Copie client » en haut et « Copie NEO-VISION » en bas, à découper sur le trait pointillé.
+         Passe sur n'importe quelle imprimante de bureau. Le même @page est lu par le PDF (dompdf)
+         et par l'impression du navigateur. Mise en page en tableaux (dompdf ne gère ni flexbox ni grid). --}}
     <style>
-        @page { size: 210mm 148mm; margin: 8mm; }
+        @page { size: A4 portrait; margin: 8mm; }
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 15px; color: #111; margin: 0; background: #fff; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 13px; color: #111; margin: 0; background: #fff; }
         table { width: 100%; border-collapse: collapse; }
         td { vertical-align: middle; }
 
         .barre { width: 720px; margin: 18px auto 0; text-align: right; }
         .btn { display: inline-block; padding: 7px 14px; border-radius: 4px; font-size: 14px; text-decoration: none; border: 0; cursor: pointer; color: #fff; background: #374151; }
 
-        .page { box-sizing: border-box; width: 720px; margin: 12px auto 32px; background: #fff; padding: 8px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
-        .pdf .page { width: 100%; margin: 0; padding: 0; box-shadow: none; }
+        .feuille { box-sizing: border-box; width: 720px; margin: 12px auto 32px; background: #fff; padding: 8mm; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+        .pdf .feuille { width: 100%; margin: 0; padding: 0; box-shadow: none; }
 
-        .logo { width: 120px; }
+        /* Un reçu = une demi-feuille */
+        .recu { height: 122mm; overflow: hidden; }
+        .coupe { border-top: 1px dashed #666; margin: 3mm 0 0; height: 0; }
+        .coupe-lib { text-align: center; font-size: 9px; color: #888; margin: 1mm 0 3mm; }
+
+        .logo { width: 100px; }
         .titre { text-align: right; }
-        .titre .nom { font-size: 19px; font-weight: bold; letter-spacing: 1px; }
+        .titre .nom { font-size: 18px; font-weight: bold; letter-spacing: 1px; }
         .titre .petit { font-size: 12px; color: #444; margin-top: 3px; }
+        .copie { display: inline-block; margin-top: 5px; border: 1px solid #111; padding: 1px 10px; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
 
-        .ligne { border-top: 1px solid #111; margin: 8px 0 5px; }
+        .ligne { border-top: 1px solid #111; margin: 5px 0 2px; }
 
-        .infos td { padding: 6px 0; border-bottom: 1px dotted #999; font-size: 15px; }
-        .infos .lib { width: 150px; color: #555; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        .infos td { padding: 3px 0; border-bottom: 1px dotted #999; font-size: 12px; }
+        .infos .lib { width: 140px; color: #555; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
         .infos .val { font-weight: bold; }
 
-        .total { border: 1.5px solid #111; margin-top: 10px; }
-        .total td { padding: 8px 14px; }
-        .total .lib { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
-        .total .montant { text-align: right; font-size: 24px; font-weight: bold; }
+        .total { border: 1.5px solid #111; margin-top: 8px; }
+        .total td { padding: 3px 12px; }
+        .total .lib { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        .total .montant { text-align: right; font-size: 20px; font-weight: bold; }
 
-        .bas { margin-top: 12px; }
-        .paye { display: inline-block; border: 1.5px solid #111; padding: 3px 14px; font-size: 16px; font-weight: bold; letter-spacing: 2px; }
-        .paye-date { font-size: 12px; color: #444; margin-top: 4px; }
+        .bas { margin-top: 6px; }
+        .paye { display: inline-block; border: 1.5px solid #111; padding: 3px 14px; font-size: 15px; font-weight: bold; letter-spacing: 2px; }
+        .paye-date { font-size: 11px; color: #444; margin-top: 4px; }
+        /* Signature agrandie */
         .signature { border-bottom: 1px solid #111; text-align: center; }
-        .signature img { height: 70px; }
-        .sig-lib { margin-top: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #555; }
+        .signature img { width: 250px; height: auto; }
+        .sig-lib { margin-top: 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #555; text-align: center; }
 
-        .pied { margin-top: 10px; font-size: 11px; color: #555; text-align: center; }
+        .pied { margin-top: 6px; font-size: 10px; color: #555; text-align: center; }
 
         @media print {
             body { background: #fff; }
             .barre { display: none; }
-            .page { width: 100%; margin: 0; padding: 0; box-shadow: none; }
+            .feuille { width: 100%; margin: 0; padding: 0; box-shadow: none; }
         }
     </style>
 </head>
@@ -77,79 +84,79 @@
     $signature = $pdf ? public_path('images/attestation/signature.jpg') : asset('images/attestation/signature.jpg');
 @endphp
 
-<div class="page">
-    <table>
-        <tr>
-            <td><img class="logo" src="{{ $logo }}" alt="NEO VISION"></td>
-            <td class="titre">
-                <div class="nom">REÇU DE PAIEMENT</div>
-                <div class="petit">N° {{ $paiement->numero_recu }} &nbsp;·&nbsp; {{ $paiement->created_at->format('d/m/Y à H:i') }}</div>
-            </td>
-        </tr>
-    </table>
+<div class="feuille">
+@foreach (['Copie client', 'Copie NEO-VISION'] as $copie)
 
-    <div class="ligne"></div>
-
-    <table class="infos">
-        <tr>
-            <td class="lib">Reçu de</td>
-            <td class="val">{{ $stagiaire->name }}</td>
-        </tr>
-        <tr>
-            <td class="lib">Cours</td>
-            <td class="val">{{ $cours->titre }}</td>
-        </tr>
-        <tr>
-            <td class="lib">Classe</td>
-            <td class="val">{{ $classe->nom }}</td>
-        </tr>
-        <tr>
-            <td class="lib">Période</td>
-            <td class="val">du {{ $classe->date_debut->format('d/m/Y') }} au {{ $classe->date_fin->format('d/m/Y') }}</td>
-        </tr>
-        <tr>
-            <td class="lib">Paiement</td>
-            <td class="val">
-                {{ $paiement->libelle_mode }}
-                @if ($paiement->reference)
-                    · Réf. {{ $paiement->reference }}
-                @endif
-            </td>
-        </tr>
-    </table>
-
-    <table class="total">
-        <tr>
-            <td class="lib">Montant payé</td>
-            <td class="montant">{{ number_format($paiement->montant, 0, ',', ' ') }} fcfa</td>
-        </tr>
-        {{-- Paiement partiel : le reçu rappelle le prix total et le reste à payer --}}
-        @if ($paiement->estPartiel())
+    <div class="recu">
+        <table>
             <tr>
-                <td class="lib">Prix de la formation</td>
-                <td style="text-align: right">{{ number_format($paiement->montant_total, 0, ',', ' ') }} fcfa</td>
+                <td><img class="logo" src="{{ $logo }}" alt="NEO VISION"></td>
+                <td class="titre">
+                    <div class="nom">REÇU DE PAIEMENT</div>
+                    <div class="petit">N° {{ $paiement->numero_recu }} &nbsp;·&nbsp; {{ $paiement->created_at->format('d/m/Y à H:i') }}</div>
+                    <div class="copie">{{ $copie }}</div>
+                </td>
             </tr>
+        </table>
+
+        <div class="ligne"></div>
+
+        <table class="infos">
+            <tr><td class="lib">Reçu de</td><td class="val">{{ $stagiaire->name }}</td></tr>
+            <tr><td class="lib">Cours</td><td class="val">{{ $cours->titre }}</td></tr>
+            <tr><td class="lib">Classe</td><td class="val">{{ $classe->nom }}</td></tr>
+            <tr><td class="lib">Période</td><td class="val">du {{ $classe->date_debut->format('d/m/Y') }} au {{ $classe->date_fin->format('d/m/Y') }}</td></tr>
             <tr>
-                <td class="lib">Reste à payer</td>
-                <td style="text-align: right; font-weight: bold">{{ number_format($paiement->reste_a_payer, 0, ',', ' ') }} fcfa</td>
+                <td class="lib">Paiement</td>
+                <td class="val">
+                    {{ $paiement->libelle_mode }}
+                    @if ($paiement->reference)
+                        · Réf. {{ $paiement->reference }}
+                    @endif
+                </td>
             </tr>
-        @endif
-    </table>
+        </table>
 
-    <table class="bas">
-        <tr>
-            <td style="width: 38%">
-                <span class="paye">{{ $paiement->estPartiel() ? 'PAIEMENT PARTIEL' : 'PAYÉ' }}</span>
-                <div class="paye-date">le {{ $paiement->created_at->format('d/m/Y') }}</div>
-            </td>
-            <td style="width: 62%; vertical-align: top">
-                <div class="signature"><img src="{{ $signature }}" alt="Cachet et signature NEO VISION"></div>
-                <div class="sig-lib">Cachet et signature</div>
-            </td>
-        </tr>
-    </table>
+        <table class="total">
+            <tr>
+                <td class="lib">Montant payé</td>
+                <td class="montant">{{ number_format($paiement->montant, 0, ',', ' ') }} fcfa</td>
+            </tr>
+            {{-- Paiement partiel : le reçu rappelle le prix total et le reste à payer --}}
+            @if ($paiement->estPartiel())
+                <tr>
+                    <td class="lib">Prix de la formation</td>
+                    <td style="text-align: right">{{ number_format($paiement->montant_total, 0, ',', ' ') }} fcfa</td>
+                </tr>
+                <tr>
+                    <td class="lib">Reste à payer</td>
+                    <td style="text-align: right; font-weight: bold">{{ number_format($paiement->reste_a_payer, 0, ',', ' ') }} fcfa</td>
+                </tr>
+            @endif
+        </table>
 
-    <div class="pied">NEO VISION · Ce reçu atteste le règlement des frais du cours ci-dessus.</div>
+        <table class="bas">
+            <tr>
+                <td style="width: 34%; vertical-align: top">
+                    <span class="paye">{{ $paiement->estPartiel() ? 'PAIEMENT PARTIEL' : 'PAYÉ' }}</span>
+                    <div class="paye-date">le {{ $paiement->created_at->format('d/m/Y') }}</div>
+                </td>
+                <td style="width: 66%; vertical-align: top">
+                    <div class="signature"><img src="{{ $signature }}" alt="Cachet et signature NEO VISION"></div>
+                    <div class="sig-lib">Cachet et signature</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="pied">NEO VISION · Ce reçu atteste le règlement des frais du cours ci-dessus.</div>
+    </div>
+
+    @if ($loop->first)
+        <div class="coupe"></div>
+        <div class="coupe-lib">✂ à découper</div>
+    @endif
+
+@endforeach
 </div>
 
 </body>

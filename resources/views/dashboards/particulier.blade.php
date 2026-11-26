@@ -23,7 +23,7 @@
     {{-- 6 cartes : 3 par ligne, toutes de la même hauteur --}}
     <div class="row g-3">
         @include('dashboards.partials.carte-stat', [
-            'titre' => 'Sessions inscrites',
+            'titre' => 'Classes inscrites',
             'icone' => 'calendar',
             'couleur' => 'info',
             'lien' => route('cours.mes'),
@@ -31,7 +31,7 @@
         ])
 
         @include('dashboards.partials.carte-stat', [
-            'titre' => 'Sessions en cours',
+            'titre' => 'Classes en cours',
             'icone' => 'book-open',
             'couleur' => 'primary',
             'lien' => route('cours.mes'),
@@ -39,7 +39,7 @@
         ])
 
         @include('dashboards.partials.carte-stat', [
-            'titre' => 'Prochaine session',
+            'titre' => 'Prochaine classe',
             'icone' => 'clock',
             'couleur' => 'warning',
             'texte' => $prochaineClasse,

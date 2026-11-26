@@ -18,18 +18,6 @@
         @endslot
     @endcomponent
 
-    {{-- Message de bienvenue --}}
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-body">
-                    <h4 class="fs-16 mb-1">Bonjour {{ $utilisateur->name }}, bienvenue sur Formation_neovision.</h4>
-                    <p class="text-muted mb-0">Pilotez les collaborateurs, les sessions et le budget formation de votre entreprise.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
     {{-- 3 cartes de même hauteur --}}
     <div class="row g-3">
         @include('dashboards.partials.carte-stat', [
