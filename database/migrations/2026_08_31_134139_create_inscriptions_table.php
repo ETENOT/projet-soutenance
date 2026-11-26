@@ -19,7 +19,7 @@ return new class extends Migration
 
             // Renseignés UNIQUEMENT à la fermeture de la classe (voir ClasseClotureService) :
             // - taux_presence : pourcentage de séances où le stagiaire était présent
-            // - attestation_eligible : false si taux_presence < 50 %
+            // - attestation_eligible : false si taux_presence < 75 % (Classe::SEUIL_ATTESTATION)
             // NULL tant que la classe n'est pas fermée.
             $table->decimal('taux_presence', 5, 2)->nullable();
             $table->boolean('attestation_eligible')->nullable();

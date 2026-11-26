@@ -34,6 +34,7 @@
                         @endif
                     </p>
                     <p class="mb-1"><strong>Dates :</strong> {{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</p>
+                    <p class="mb-1"><strong>Horaires :</strong> {{ $classe->horaires ?? 'Non précisés' }}</p>
                     <p class="mb-1"><strong>Lieu :</strong> @include('partials.lieu-classe', ['classe' => $classe, 'image' => true])</p>
                     <p class="mb-0"><strong>Inscrits :</strong> {{ $inscrits->count() }} / {{ $classe->capacite_max }}</p>
                 </div>
@@ -108,7 +109,7 @@
                                                 @if ($inscription->attestation_eligible)
                                                     <span class="badge bg-success-subtle text-success">Oui</span>
                                                 @else
-                                                    <span class="badge bg-danger-subtle text-danger">Non (&lt; 50 %)</span>
+                                                    <span class="badge bg-danger-subtle text-danger">Non (&lt; {{ \App\Models\Classe::SEUIL_ATTESTATION }} %)</span>
                                                 @endif
                                             </td>
                                         @endif

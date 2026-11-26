@@ -18,8 +18,10 @@ class Classe extends Model
     // formateur_id : le formateur affecté (affecté par l'administrateur).
     // fermee_le / fermee_par : renseignés uniquement par ClasseClotureService.
     protected $fillable = [
-        'nom', 'capacite_max', 'date_debut', 'date_fin', 'lieu',
-        'lieu_lien', 'lieu_image', 'cours_id',
+        'nom', 'capacite_max', 'date_debut', 'date_fin',
+        // Horaires de CHAQUE jour de classe (ex. 08:00 → 12:00), au format « HH:MM:SS » en base
+        'heure_debut', 'heure_fin',
+        'lieu', 'lieu_lien', 'lieu_image', 'cours_id',
         'formateur_id', 'fermee_le', 'fermee_par', 'session_id',
     ];
     // Force Laravel à traiter ces colonnes comme des objets Carbon
@@ -31,9 +33,14 @@ class Classe extends Model
         'fermee_le' => 'datetime',
     ];
 
+    // Horaires proposés par défaut dans les formulaires de création de classe
+    public const HEURE_DEBUT_PAR_DEFAUT = '08:00';
+    public const HEURE_FIN_PAR_DEFAUT = '12:00';
+
     // Taux de présence minimal (en %) pour avoir droit à l'attestation.
-    // En dessous de ce seuil (strictement), le stagiaire n'a pas d'attestation.
-    public const SEUIL_ATTESTATION = 50;
+    // Règle : taux >= 75 % = attestation ; en dessous (strictement), pas d'attestation.
+    // C'est la SEULE valeur à modifier pour changer le seuil : services, contrôleurs et vues lisent cette constante.
+    public const SEUIL_ATTESTATION = 75;
 
     /**
      * Garde les dates de la session à jour : quand une classe est créée, modifiée (dates ou
@@ -166,7 +173,7 @@ class Classe extends Model
     // Il peut supprimer n'importe quel message.
     public function estModerateurForum(User $user): bool
     {
-        return $user->role?->nom === 'admin' || $this->formateur_id === $user->id;
+        return $user->role?->nom === estAdmin() || $this->formateur_id === $user->id;
     }
 
         /**
@@ -178,12 +185,13 @@ class Classe extends Model
      */
     public function scopeForumsAccessiblesPar($query, User $user)
     {
-        $role = $user->role?->nom;
 
-        if ($role === 'admin') {
+        if ($user === estAdmin()) {
             return $query;
         }
 
+        $role = $user->role?->nom;
+        
         if ($role === 'formateur') {
             return $query->where('formateur_id', $user->id);
         }
@@ -314,6 +322,8 @@ class Classe extends Model
                'classe_id' => $this->id,
                'infobulle' => $nomCours . ' — ' . $this->nom
                    . "\n" . $this->date_debut->format('d/m/Y') . ' → ' . $this->date_fin->format('d/m/Y')
+                   // horaires quotidiens, seulement s'ils sont renseignés
+                   . ($this->horaires ? "\n" . 'Horaires : ' . $this->horaires : '')
                    . "\n" . $this->lieu,
            ],
        ];
@@ -369,6 +379,57 @@ class Classe extends Model
 
    // Lien Google Maps du lieu. Si aucun lien n'a été saisi, on génère une recherche
    // Google Maps à partir du nom du lieu : l'utilisateur a toujours un lien utilisable.
+   // ------------------------------------------------------------------
+   // Horaires quotidiens de la classe
+   // ------------------------------------------------------------------
+
+   // « 08:00:00 » (base) → « 08:00 » : valeur attendue par un champ <input type="time">
+   public function getHeureDebutCourteAttribute(): ?string
+   {
+       return $this->heure_debut ? substr($this->heure_debut, 0, 5) : null;
+   }
+
+   public function getHeureFinCourteAttribute(): ?string
+   {
+       return $this->heure_fin ? substr($this->heure_fin, 0, 5) : null;
+   }
+
+   // Texte prêt à afficher : « 08h00 – 12h00 », ou null si les horaires ne sont pas renseignés
+   // (anciennes classes créées avant l'ajout des horaires).
+   public function getHorairesAttribute(): ?string
+   {
+       if (! $this->heure_debut || ! $this->heure_fin) {
+           return null;
+       }
+
+       $format = fn (string $heure) => str_replace(':', 'h', substr($heure, 0, 5));
+
+       return $format($this->heure_debut) . ' – ' . $format($this->heure_fin);
+   }
+
+   // Règles de validation des horaires, partagées par tous les formulaires de classe
+   // (ClasseController et AdminSessionClasseController) pour qu'ils restent identiques.
+   public static function reglesHoraires(): array
+   {
+       return [
+           'heure_debut' => ['required', 'date_format:H:i'],
+           // l'heure de fin doit être APRÈS l'heure de début (une classe ne passe pas minuit)
+           'heure_fin' => ['required', 'date_format:H:i', 'after:heure_debut'],
+       ];
+   }
+
+   // Messages en français des règles ci-dessus
+   public static function messagesHoraires(): array
+   {
+       return [
+           'heure_debut.required' => "Indiquez l'heure de début des cours.",
+           'heure_debut.date_format' => "L'heure de début doit être au format HH:MM.",
+           'heure_fin.required' => "Indiquez l'heure de fin des cours.",
+           'heure_fin.date_format' => "L'heure de fin doit être au format HH:MM.",
+           'heure_fin.after' => "L'heure de fin doit être postérieure à l'heure de début.",
+       ];
+   }
+
    public function getLieuUrlAttribute(): string
    {
        if ($this->lieu_lien) {

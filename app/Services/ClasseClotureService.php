@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 // que la fermeture soit demandée par le formateur ou par l'administrateur.
 //
 // Règle métier : à la fermeture, on calcule le taux de présence de chaque stagiaire
-// (payé) et on FIGE le résultat sur son inscription. Un taux < 50 % = pas d'attestation.
+// (payé) et on FIGE le résultat sur son inscription. Un taux < Classe::SEUIL_ATTESTATION (75 %) = pas d'attestation.
 class ClasseClotureService
 {
     /**
@@ -54,7 +54,7 @@ class ClasseClotureService
 
                 $inscription->update([
                     'taux_presence' => $taux,
-                    // "-50 %" = strictement moins de 50 % : exactement 50 % donne droit à l'attestation
+                    // Taux >= 75 % (Classe::SEUIL_ATTESTATION) : exactement 75 % donne droit à l'attestation
                     'attestation_eligible' => $taux >= Classe::SEUIL_ATTESTATION,
                 ]);
             }

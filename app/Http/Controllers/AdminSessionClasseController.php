@@ -31,7 +31,8 @@ class AdminSessionClasseController extends Controller
             'date_debut' => ['required', 'date'],
             'date_fin' => ['required', 'date', 'after_or_equal:date_debut'],
             'formateur_id' => ['nullable', Rule::exists('users', 'id')->where('role_id', Role::where('nom', 'formateur')->value('id'))],
-        ], ['cours_id.required' => 'Choisissez le cours de cette classe.']);
+        ] + Classe::reglesHoraires(),   // heure_debut / heure_fin : mêmes règles que les classes publiques
+        ['cours_id.required' => 'Choisissez le cours de cette classe.'] + Classe::messagesHoraires());
 
         $classe = Classe::where('session_id', $sessionFormation->id)
         ->where('cours_id', $data['cours_id'])

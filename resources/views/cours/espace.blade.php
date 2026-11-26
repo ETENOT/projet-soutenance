@@ -52,6 +52,7 @@
                                 <i class="ri-calendar-event-line text-danger me-1"></i>
                                 Du {{ \Carbon\Carbon::parse($classe->date_debut)->format('d/m/Y') }}
                                 au {{ \Carbon\Carbon::parse($classe->date_fin)->format('d/m/Y') }}
+                                @include('partials.horaires-classe', ['classe' => $classe])
                             </div>
                         </div>
                     </div>

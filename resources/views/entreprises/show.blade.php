@@ -100,6 +100,10 @@
             <button type="button" class="btn btn-soft-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNouveau">
                 <i class="ri-user-add-line me-1"></i>Créer un membre
             </button>
+            {{-- Création / ajout en masse de membres depuis un fichier CSV --}}
+            <a href="{{ route('admin.entreprises.membres.import', $entreprise) }}" class="btn btn-soft-success fw-semibold">
+                <i class="ri-file-upload-line me-1"></i>Importer (CSV)
+            </a>
         </div>
 
         <div class="col-12 col-lg-6 col-xl-5">

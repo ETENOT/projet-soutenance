@@ -303,6 +303,7 @@
                     <div class="col-sm-6">
                         <div class="text-muted small">Période</div>
                         <div><span id="modalInfoClasseDebut"></span> → <span id="modalInfoClasseFin"></span></div>
+                        <div class="small text-muted"><i class="ri-time-line me-1"></i><span id="modalInfoClasseHoraires"></span></div>
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted small">Formateur</div>
@@ -377,6 +378,18 @@
                         <div class="col-md-4">
                             <label for="classeCapacite" class="form-label">Capacité <span class="text-danger">*</span></label>
                             <input type="number" name="capacite_max" id="classeCapacite" class="form-control" min="1" max="255" value="{{ old('capacite_max', 10) }}" required>
+                        </div>
+                        {{-- Horaires de CHAQUE jour de classe --}}
+                        <div class="col-md-6">
+                            <label for="classeHeureDebut" class="form-label">Heure de début <span class="text-danger">*</span></label>
+                            <input type="time" name="heure_debut" id="classeHeureDebut" class="form-control"
+                                   value="{{ old('heure_debut', \App\Models\Classe::HEURE_DEBUT_PAR_DEFAUT) }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="classeHeureFin" class="form-label">Heure de fin <span class="text-danger">*</span></label>
+                            <input type="time" name="heure_fin" id="classeHeureFin" class="form-control"
+                                   value="{{ old('heure_fin', \App\Models\Classe::HEURE_FIN_PAR_DEFAUT) }}" required>
+                            <div class="form-text">S'applique à chaque jour de la classe.</div>
                         </div>
                         <div class="col-md-6">
                             <label for="classeFormateur" class="form-label">Formateur <span class="text-muted">(facultatif)</span></label>
@@ -470,7 +483,12 @@
                         <tr>
                             <td class="fw-semibold" title="{{ $classe->cours?->titre }}">{{ $classe->cours?->titre ?? 'Cours supprimé' }}</td>
                             <td class="fw-medium" title="{{ $classe->nom }}">{{ $classe->nom }}</td>
-                            <td>{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</td>
+                            <td>
+                                {{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}
+                                @if ($classe->horaires)
+                                    <div class="small text-muted"><i class="ri-time-line me-1"></i>{{ $classe->horaires }}</div>
+                                @endif
+                            </td>
                             <td class="text-muted" title="{{ $classe->formateur?->name }}">{{ $classe->formateur?->name ?? 'Sans formateur' }}</td>
                             <td><span class="badge bg-primary-subtle text-primary">{{ $nbInscrits }} / {{ $classe->capacite_max }}</span></td>
                             <td><span class="badge bg-{{ $classe->etat_couleur }}-subtle text-{{ $classe->etat_couleur }}">{{ $libellesEtat[$classe->etat] ?? $classe->etat }}</span></td>
@@ -485,6 +503,7 @@
                                                 data-cours="{{ $classe->cours->titre }}"
                                                 data-debut="{{ $classe->date_debut->format('d/m/Y') }}"
                                                 data-fin="{{ $classe->date_fin->format('d/m/Y') }}"
+                                                data-horaires="{{ $classe->horaires ?? 'Horaires non précisés' }}"
                                                 data-formateur="{{ $classe->formateur?->name ?? 'Sans formateur' }}"
                                                 data-lieu="{{ $classe->lieu }}"
                                                 data-capacite="{{ $nbInscrits }} / {{ $classe->capacite_max }}"
@@ -503,6 +522,8 @@
                                                 data-capacite="{{ $classe->capacite_max }}"
                                                 data-debut="{{ $classe->date_debut->format('Y-m-d') }}"
                                                 data-fin="{{ $classe->date_fin->format('Y-m-d') }}"
+                                                data-heure-debut="{{ $classe->heure_debut_courte }}"
+                                                data-heure-fin="{{ $classe->heure_fin_courte }}"
                                                 data-formateur="{{ $classe->formateur_id }}"
                                                 data-lieu="{{ $classe->lieu }}"
                                                 data-lien="{{ $classe->lieu_lien }}">
@@ -811,6 +832,7 @@ document.addEventListener('DOMContentLoaded', function () {
         champ('modalInfoClasseCours').textContent = d.cours;
         champ('modalInfoClasseDebut').textContent = d.debut;
         champ('modalInfoClasseFin').textContent = d.fin;
+        champ('modalInfoClasseHoraires').textContent = d.horaires;
         champ('modalInfoClasseFormateur').textContent = d.formateur;
         champ('modalInfoClasseLieu').textContent = d.lieu || '—';
         champ('modalInfoClasseCapacite').textContent = d.capacite;
@@ -852,6 +874,9 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('classeNom').value = d.nom;
             champ('classeDebut').value = d.debut;
             champ('classeFin').value = d.fin;
+            // anciennes classes sans horaires : horaires par défaut proposés
+            champ('classeHeureDebut').value = d.heureDebut || @json(\App\Models\Classe::HEURE_DEBUT_PAR_DEFAUT);
+            champ('classeHeureFin').value = d.heureFin || @json(\App\Models\Classe::HEURE_FIN_PAR_DEFAUT);
             champ('classeCapacite').value = d.capacite;
             champ('classeFormateur').value = d.formateur || '';
             champ('classeLieu').value = d.lieu;
@@ -861,6 +886,8 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('classeNom').value = '';
             champ('classeDebut').value = '';
             champ('classeFin').value = '';
+            champ('classeHeureDebut').value = @json(\App\Models\Classe::HEURE_DEBUT_PAR_DEFAUT);
+            champ('classeHeureFin').value = @json(\App\Models\Classe::HEURE_FIN_PAR_DEFAUT);
             champ('classeCapacite').value = 10;
             champ('classeFormateur').value = '';
             champ('classeLieu').value = @json(\App\Models\Classe::LIEU_PAR_DEFAUT);

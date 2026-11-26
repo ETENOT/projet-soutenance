@@ -23,6 +23,7 @@
                 <div class="text-muted small">
                     <i class="ri-calendar-event-line text-danger me-1"></i>
                     Du {{ $classe->date_debut->format('d/m/Y') }} au {{ $classe->date_fin->format('d/m/Y') }}
+                    @include('partials.horaires-classe', ['classe' => $classe])
                 </div>
                 <div class="text-muted small">
                     <i class="ri-map-pin-line text-danger me-1"></i>{{ $classe->lieu }}

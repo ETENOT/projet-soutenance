@@ -81,6 +81,7 @@
                                         <i class="ri-calendar-event-line text-danger me-1"></i>
                                         Du {{ $inscription->classe->date_debut->format('d/m/Y') }}
                                         au {{ $inscription->classe->date_fin->format('d/m/Y') }}
+                                        @include('partials.horaires-classe', ['classe' => $inscription->classe])
                                     </div>
                                     {{-- Paiement partiel : on rappelle le reste à verser --}}
                                     @if ($inscription->estPartielle())
@@ -202,6 +203,7 @@
                                         <i class="ri-calendar-event-line text-danger me-1"></i>
                                         Du {{ $inscription->classe->date_debut->format('d/m/Y') }}
                                         au {{ $inscription->classe->date_fin->format('d/m/Y') }}
+                                        @include('partials.horaires-classe', ['classe' => $inscription->classe])
                                     </div>
                                     {{-- Paiement partiel : on rappelle le reste à verser --}}
                                     @if ($inscription->estPartielle())

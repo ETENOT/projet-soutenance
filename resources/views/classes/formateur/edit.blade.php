@@ -106,7 +106,7 @@
                                     <td>{{ $inscription->user->name }}</td>
                                     <td class="text-center">{{ $nb }} / {{ $totalJours }}</td>
                                     <td class="text-center">
-                                        {{-- Rouge sous 50 % : pas d'attestation si la situation reste telle quelle à la fermeture --}}
+                                        {{-- Rouge sous le seuil (Classe::SEUIL_ATTESTATION = 75 %) : pas d'attestation si la situation reste telle quelle à la fermeture --}}
                                         <span class="badge bg-{{ $taux < \App\Models\Classe::SEUIL_ATTESTATION ? 'danger' : 'success' }}-subtle
                                                      text-{{ $taux < \App\Models\Classe::SEUIL_ATTESTATION ? 'danger' : 'success' }}">
                                             {{ number_format($taux, 0, ',', '') }} %

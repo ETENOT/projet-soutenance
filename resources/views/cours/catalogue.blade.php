@@ -116,4 +116,9 @@ Catalogue des cours
     @endif
     
 </div>
+
+{{-- Visiteur : même pied de page que l'accueil (le connecté a celui du layout master) --}}
+@guest
+    @include('partials.footer-public')
+@endguest
 @endsection

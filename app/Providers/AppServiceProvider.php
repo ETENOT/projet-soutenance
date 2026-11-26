@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Middleware\AbandonnerQuizVisiteur;
+use App\Notifications\Messages\MailNeoVision;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\ServiceProvider;
@@ -44,5 +46,27 @@ class AppServiceProvider extends ServiceProvider
             StartSession::class,
             AbandonnerQuizVisiteur::class
         );
+
+        // E-mail « Mot de passe oublié » / « Changer le mot de passe » (Password::sendResetLink) :
+        // Laravel l'envoie en anglais avec son propre gabarit. On le remplace par un e-mail
+        // en français, aux couleurs de NEO VISION (gabarit Emails.layout via MailNeoVision).
+        ResetPassword::toMailUsing(function ($notifiable, string $token) {
+            // Même lien que celui de Laravel : route password.reset + token + e-mail
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            // Durée de validité du lien (config/auth.php, en minutes)
+            $minutes = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire');
+
+            return (new MailNeoVision)
+                ->subject('Réinitialisation de votre mot de passe – ' . config('neovision.plateforme'))
+                ->greeting('Bonjour ' . $notifiable->name . ',')
+                ->line('Vous recevez cet e-mail car une demande de réinitialisation du mot de passe a été faite pour votre compte.')
+                ->action('Réinitialiser mon mot de passe', $url)
+                ->line('Ce lien expirera dans ' . $minutes . ' minutes.')
+                ->line("Si vous n'êtes pas à l'origine de cette demande, aucune action n'est nécessaire : votre mot de passe reste inchangé.");
+        });
     }
 }

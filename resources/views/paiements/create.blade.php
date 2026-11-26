@@ -28,6 +28,7 @@
                         <span class="text-muted">Dates :</span>
                         du {{ $inscription->classe->date_debut->format('d/m/Y') }}
                         au {{ $inscription->classe->date_fin->format('d/m/Y') }}
+                        @include('partials.horaires-classe', ['classe' => $inscription->classe])
                     </p>
                     <h3 class="text-primary mb-0">{{ number_format($montant, 0, ',', ' ') }} fcfa</h3>
                 </div>

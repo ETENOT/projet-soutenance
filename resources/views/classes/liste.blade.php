@@ -444,6 +444,10 @@
                                         <i class="ri-arrow-right-line text-muted mx-1"></i>
                                         {{ $classe->date_fin->format('d/m/Y') }}
                                     </span>
+                                    {{-- Horaires de chaque jour de classe (absents sur les anciennes classes) --}}
+                                    @if ($classe->horaires)
+                                        <small class="text-muted"><i class="ri-time-line me-1"></i>{{ $classe->horaires }}</small>
+                                    @endif
                                     <span class="badge {{ $badge[0] }}">{{ $badge[1] }}</span>
                                 </div>
                             </td>
@@ -481,6 +485,8 @@
                                                 data-capacite="{{ $classe->capacite_max }}"
                                                 data-debut="{{ $classe->date_debut->format('Y-m-d') }}"
                                                 data-fin="{{ $classe->date_fin->format('Y-m-d') }}"
+                                                data-heure-debut="{{ $classe->heure_debut_courte }}"
+                                                data-heure-fin="{{ $classe->heure_fin_courte }}"
                                                 data-formateur="{{ $classe->formateur_id }}"
                                                 data-lieu="{{ $classe->lieu }}"
                                                 data-lien="{{ $classe->lieu_lien }}">
@@ -558,6 +564,10 @@
                             <div class="bg-light rounded-3 p-3 h-100">
                                 <div class="small text-muted mb-1"><i class="ri-calendar-line me-1"></i>Période</div>
                                 <div class="fw-semibold">{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</div>
+                                {{-- Horaires quotidiens --}}
+                                <div class="small text-muted mt-1">
+                                    <i class="ri-time-line me-1"></i>{{ $classe->horaires ?? 'Horaires non précisés' }}
+                                </div>
                             </div>
                         </div>
                         <div class="col-sm-6">
@@ -759,6 +769,21 @@
                         </div>
                     </div>
 
+                    {{-- Horaires de CHAQUE jour de classe (mêmes heures du premier au dernier jour) --}}
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="champHeureDebut" class="form-label">Heure de début</label>
+                            <input type="time" name="heure_debut" id="champHeureDebut" class="form-control"
+                                   value="{{ old('heure_debut', \App\Models\Classe::HEURE_DEBUT_PAR_DEFAUT) }}" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="champHeureFin" class="form-label">Heure de fin</label>
+                            <input type="time" name="heure_fin" id="champHeureFin" class="form-control"
+                                   value="{{ old('heure_fin', \App\Models\Classe::HEURE_FIN_PAR_DEFAUT) }}" required>
+                        </div>
+                        <div class="col-12 form-text mt-n2 mb-3">Ces horaires s'appliquent à chaque jour de la classe.</div>
+                    </div>
+
                     <div class="row">
                         <div class="col-4 mb-3">
                             <label for="champCapacite" class="form-label">Capacité</label>
@@ -924,6 +949,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // ------------------------------------------------------------------
     const urlAjout = @json(route('admin.cours.classes.store', '__COURS__'));
     const lieuParDefaut = @json(\App\Models\Classe::LIEU_PAR_DEFAUT);
+    // Horaires proposés par défaut pour une nouvelle classe (modifiables dans le formulaire)
+    const heureDebutParDefaut = @json(\App\Models\Classe::HEURE_DEBUT_PAR_DEFAUT);
+    const heureFinParDefaut = @json(\App\Models\Classe::HEURE_FIN_PAR_DEFAUT);
     const lienParDefaut = @json(\App\Models\Classe::LIEU_LIEN_PAR_DEFAUT);
     const modeAvecErreur = @json($modeAvecErreur);
     const modalClasse = champ('modalClasse');
@@ -962,6 +990,9 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champCapacite').value = d.capacite;
             champ('champDebut').value = d.debut;
             champ('champFin').value = d.fin;
+            // anciennes classes sans horaires : on propose les horaires par défaut
+            champ('champHeureDebut').value = d.heureDebut || heureDebutParDefaut;
+            champ('champHeureFin').value = d.heureFin || heureFinParDefaut;
             champ('champFormateur').value = d.formateur || '';
             champ('champLieu').value = d.lieu;
             champ('champLien').value = d.lien || '';
@@ -971,6 +1002,8 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champCapacite').value = 10;
             champ('champDebut').value = '';
             champ('champFin').value = '';
+            champ('champHeureDebut').value = heureDebutParDefaut;
+            champ('champHeureFin').value = heureFinParDefaut;
             champ('champFormateur').value = '';
             champ('champLieu').value = lieuParDefaut;
             champ('champLien').value = lienParDefaut;

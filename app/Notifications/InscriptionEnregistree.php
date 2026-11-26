@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Classe;
 use Illuminate\Bus\Queueable;
+use App\Notifications\Messages\MailNeoVision;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -63,7 +64,8 @@ class InscriptionEnregistree extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        // MailNeoVision : même API que MailMessage, mais rendu avec le gabarit aux couleurs de NEO VISION
+        return (new MailNeoVision)
             // Objet de l'email, tel qu'il apparaît dans la boîte de réception.
             ->subject('Inscription enregistrée – Formation NéoVision')
 
@@ -77,7 +79,15 @@ class InscriptionEnregistree extends Notification
 
             // date_debut est convertie en objet Carbon par $casts dans le modèle Classe,
             // ce qui permet d'appeler directement ->format('d/m/Y').
-            ->line('Début de la formation : ' . $this->classe->date_debut->format('d/m/Y') . '.')
+            // Récapitulatif encadré : dates, horaires de chaque jour et lieu de la classe
+            // (les valeurs vides, ex. horaires non renseignés, ne sont pas affichées)
+            ->details([
+                'Formation' => $this->classe->cours->titre,
+                'Classe' => $this->classe->nom,
+                'Dates' => 'du ' . $this->classe->date_debut->format('d/m/Y') . ' au ' . $this->classe->date_fin->format('d/m/Y'),
+                'Horaires' => $this->classe->horaires,
+                'Lieu' => $this->classe->lieu,
+            ])
 
             // Le paiement n'est pas encore en place : l'inscription est "en attente".
             // Ce message correspond à l'état "impayée" du tableau de bord.

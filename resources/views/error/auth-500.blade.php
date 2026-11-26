@@ -33,6 +33,9 @@
                 <!-- end container -->
             </div>
             <!-- end auth-page content -->
+
+            {{-- Pied de page commun aux pages sans menu --}}
+            @include('partials.footer-auth')
         </div>
         <!-- end auth-page-wrapper -->
 @endsection

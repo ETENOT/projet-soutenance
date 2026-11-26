@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Attestation;
 use App\Services\AttestationService;
 use Illuminate\Bus\Queueable;
+use App\Notifications\Messages\MailNeoVision;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -33,7 +34,8 @@ class AttestationDisponible extends Notification
     {
         $a = $this->attestation;
 
-        return (new MailMessage)
+        // MailNeoVision : rendu avec le gabarit aux couleurs de NEO VISION
+        return (new MailNeoVision)
             ->subject('Votre attestation de formation – Formation NéoVision')
             ->greeting('Bonjour ' . $notifiable->name . ',')
             ->line('Félicitations ! Vous avez suivi avec succès la formation « ' . $a->intitule . ' », '

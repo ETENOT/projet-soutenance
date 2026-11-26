@@ -134,10 +134,16 @@
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
 
         @if ($peutGerer)
+            <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-primary fw-semibold"
                     data-bs-toggle="modal" data-bs-target="#modalUtilisateur" data-mode="ajout">
                 <i class="ri-add-line me-1"></i>Créer un utilisateur
             </button>
+            {{-- Création en masse depuis un fichier CSV (mêmes règles que la création manuelle) --}}
+            <a href="{{ route('admin.users.import') }}" class="btn btn-soft-primary fw-semibold">
+                <i class="ri-file-upload-line me-1"></i>Importer (CSV)
+            </a>
+            </div>
         @else
             <span></span>
         @endif

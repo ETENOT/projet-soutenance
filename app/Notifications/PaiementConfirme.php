@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Paiement;
 use Illuminate\Bus\Queueable;
+use App\Notifications\Messages\MailNeoVision;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -63,7 +64,8 @@ class PaiementConfirme extends Notification
         // Chaque flèche est une requête, tolérable ici puisqu'on envoie un seul email.
         $classe = $this->paiement->inscription->classe;
 
-        $mail = (new MailMessage)
+        // MailNeoVision : même API que MailMessage, mais rendu avec le gabarit aux couleurs de NEO VISION
+        $mail = (new MailNeoVision)
             // Objet de l'email, tel qu'il apparaît dans la boîte de réception.
             ->subject($this->paiement->estPartiel()
                 ? 'Paiement partiel confirmé – Formation NéoVision'
@@ -99,8 +101,16 @@ class PaiementConfirme extends Notification
         return $mail
             // date_debut est convertie en objet Carbon par $casts dans le modèle Classe,
             // ce qui permet d'appeler directement ->format('d/m/Y').
-            ->line('Votre inscription est validée. Début de la formation : '
-                . $classe->date_debut->format('d/m/Y') . '.')
+            ->line('Votre inscription est validée.')
+
+            // Récapitulatif encadré de la classe (dates, horaires de chaque jour, lieu)
+            ->details([
+                'Formation' => $classe->cours->titre,
+                'Classe' => $classe->nom,
+                'Dates' => 'du ' . $classe->date_debut->format('d/m/Y') . ' au ' . $classe->date_fin->format('d/m/Y'),
+                'Horaires' => $classe->horaires,
+                'Lieu' => $classe->lieu,
+            ])
 
             // Bouton vers "Mes cours". route() génère l'URL complète à partir de APP_URL
             // du fichier .env : il doit correspondre à l'adresse où tourne l'application.

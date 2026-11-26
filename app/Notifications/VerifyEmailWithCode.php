@@ -41,8 +41,9 @@ class VerifyEmailWithCode extends Notification
     {
         return (new MailMessage)
             ->subject('Votre code de vérification – Formation NéoVision')
-            // « Emails » avec un E majuscule, comme le dossier : sous Linux la casse compte
-            ->view('Emails.verification-code', [
+            // « Emails » avec un E majuscule, comme le dossier enregistré dans Git : sous Linux la casse compte.
+            // [HTML, texte] : la version texte sert aux messageries qui n'affichent pas le HTML.
+            ->view(['Emails.verification-code', 'Emails.verification-code-texte'], [
                 'code' => $this->code,
                 'name' => $notifiable->name,
             ]);

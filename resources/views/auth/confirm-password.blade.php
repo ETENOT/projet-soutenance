@@ -68,12 +68,6 @@
             </div>
         </div>
 
-        <footer class="footer">
-            <div class="container">
-                <div class="text-center">
-                    <p class="mb-0 text-muted">&copy; {{ date('Y') }} NEO-VISION</p>
-                </div>
-            </div>
-        </footer>
+        @include('partials.footer-auth')
     </div>
 @endsection

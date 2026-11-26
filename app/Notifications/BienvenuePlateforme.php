@@ -51,7 +51,7 @@ class BienvenuePlateforme extends Notification
 
         return (new MailMessage)
             ->subject('Bienvenue sur Formation NéoVision – votre inscription est confirmée')
-            ->view('Emails.bienvenue', [
+            ->view(['Emails.bienvenue', 'Emails.bienvenue-texte'], [
                 'name'          => $notifiable->name,
                 'email'         => $notifiable->email,
                 'estEntreprise' => $estEntreprise,

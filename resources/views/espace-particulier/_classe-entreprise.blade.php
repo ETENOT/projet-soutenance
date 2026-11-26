@@ -34,6 +34,7 @@
                     <div class="text-muted small">
                         <i class="ri-calendar-event-line text-danger me-1"></i>
                         Du {{ $classe->date_debut->format('d/m/Y') }} au {{ $classe->date_fin->format('d/m/Y') }}
+                        @include('partials.horaires-classe', ['classe' => $classe])
                     </div>
                     {{-- Entreprise qui a inscrit le particulier (peut être une ancienne entreprise) --}}
                     <div class="text-muted small">

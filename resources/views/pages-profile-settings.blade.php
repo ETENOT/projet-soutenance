@@ -193,13 +193,12 @@
                                                 </label>
 
                                                 <input
-                                                    type="text"
+                                                    type="tel"
                                                     class="form-control"
-                                                    id="contactPrincipalInput"
+                                                    id="telephoneInput"
                                                     name="contact_principal"
                                                     value="{{ Auth::user()->entreprise->contact_principal ?? '' }}"
                                                 >
-
                                             </div>
                                         </div>
 
@@ -335,6 +334,8 @@
                 telephoneIti.setNumber(telephoneInput.value);
             }
         }
+
+
 
         // ==========================================================
         // CHANGEMENT DU MOT DE PASSE (envoi d'un lien par email)

@@ -342,6 +342,7 @@ class ClasseController extends Controller
             'date_debut' => ['required', 'date'],
             // la date de fin ne peut pas précéder la date de début
             'date_fin' => ['required', 'date', 'after_or_equal:date_debut'],
+        ] + Classe::reglesHoraires() + [   // heure_debut / heure_fin de chaque jour de classe
             // Formateur facultatif, mais s'il est fourni ce doit être un utilisateur au rôle "formateur"
             // (on interdit d'affecter un particulier ou un admin comme formateur).
             'formateur_id' => [
@@ -358,7 +359,7 @@ class ClasseController extends Controller
      */
     private function donneesValidees(Request $request, ?Classe $classe = null): array
     {
-        $data = $request->validate($this->validationRules());
+        $data = $request->validate($this->validationRules(), Classe::messagesHoraires());
 
         if ($request->hasFile('lieu_image')) {
             if ($classe?->lieu_image) {
@@ -385,7 +386,7 @@ class ClasseController extends Controller
         $data = $request->validate($this->validationRules() + [
             'jours_exclus' => ['nullable', 'array'],
             'jours_exclus.*' => ['nullable', 'date'],
-        ]);
+        ], Classe::messagesHoraires());
 
         // Les jours exclus ne sont pas une colonne de "classes" : on les sépare avant la création
         $joursExclus = $data['jours_exclus'] ?? [];
@@ -853,4 +854,4 @@ class ClasseController extends Controller
 
         return $retour;
     }
-}
+}

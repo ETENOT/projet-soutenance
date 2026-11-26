@@ -17,6 +17,8 @@ return new class extends Migration
             $table->unsignedTinyInteger('capacite_max')->default(10);
 
             // Dates et horaires
+            // heure_debut / heure_fin : horaires de CHAQUE jour de classe (ex. 08:00 → 12:00).
+            // nullable en base pour les anciennes données ; obligatoires dans les formulaires (Classe::reglesHoraires()).
             $table->date('date_debut');
             $table->date('date_fin');
             $table->time('heure_debut')->nullable();

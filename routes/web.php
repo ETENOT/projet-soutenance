@@ -509,6 +509,15 @@ Route::middleware(['auth', 'role:admin', 'droit'])
         Route::post('/utilisateurs', [App\Http\Controllers\UserController::class, 'store'])
             ->name('users.store');
 
+        // Import CSV d'utilisateurs (particuliers, entreprises, formateurs) + fichier modèle
+        // (routes fixes « /utilisateurs/import... » : aucune route GET à {user} ne peut les capturer)
+        Route::get('/utilisateurs/import', [App\Http\Controllers\UtilisateurImportController::class, 'form'])
+            ->name('users.import');
+        Route::post('/utilisateurs/import', [App\Http\Controllers\UtilisateurImportController::class, 'traiter'])
+            ->name('users.import.store');
+        Route::get('/utilisateurs/import/modele', [App\Http\Controllers\UtilisateurImportController::class, 'modele'])
+            ->name('users.import.modele');
+
         Route::put('/utilisateurs/{user}', [App\Http\Controllers\UserController::class, 'update'])
             ->name('users.update');
 
@@ -560,6 +569,14 @@ Route::middleware(['auth', 'role:admin', 'droit'])
         // Ajouter des particuliers déjà inscrits
         Route::post('/entreprises/{entreprise}/membres', [App\Http\Controllers\AdminEntrepriseMembreController::class, 'store'])
             ->name('entreprises.membres.store');
+
+        // Import CSV des membres de l'entreprise (particuliers) + fichier modèle
+        Route::get('/entreprises/{entreprise}/membres/import', [App\Http\Controllers\UtilisateurImportController::class, 'formMembres'])
+            ->name('entreprises.membres.import');
+        Route::post('/entreprises/{entreprise}/membres/import', [App\Http\Controllers\UtilisateurImportController::class, 'traiterMembres'])
+            ->name('entreprises.membres.import.store');
+        Route::get('/entreprises/{entreprise}/membres/import/modele', [App\Http\Controllers\UtilisateurImportController::class, 'modeleMembres'])
+            ->name('entreprises.membres.import.modele');
 
         // Créer un nouveau particulier directement membre de l'entreprise
         Route::post('/entreprises/{entreprise}/membres/nouveau', [App\Http\Controllers\AdminEntrepriseMembreController::class, 'storeNouveau'])

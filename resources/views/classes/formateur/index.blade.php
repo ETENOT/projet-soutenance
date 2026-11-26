@@ -65,7 +65,13 @@
                                             <span class="badge bg-dark-subtle text-dark">Fermée</span>
                                         @endif
                                     </td>
-                                    <td>{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</td>
+                                    <td>
+                                        {{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}
+                                        {{-- horaires de chaque jour de classe --}}
+                                        @if ($classe->horaires)
+                                            <div class="small text-muted"><i class="ri-time-line me-1"></i>{{ $classe->horaires }}</div>
+                                        @endif
+                                    </td>
                                     <td>@include('partials.lieu-classe', ['classe' => $classe])</td>
                                     {{-- payes_count vient du withCount() du contrôleur ; capacité = capacite_max --}}
                                     <td class="text-center">{{ $classe->payes_count }} / {{ $classe->capacite_max }}</td>
