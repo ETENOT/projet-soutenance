@@ -155,7 +155,7 @@ class GoogleController extends Controller
             'contact_principal' => ['nullable', 'required_if:role,entreprise', 'string', 'max:255'],
             'secteur_activite' => ['nullable', 'string', 'max:255'],
         ], [
-            'name.required' => 'Le nom est obligatoire.',
+            'name.required' => 'Le nom et le prénom sont obligatoires.',
             'role.required' => 'Veuillez choisir si vous êtes un particulier ou une entreprise.',
             'role.in' => 'Veuillez choisir si vous êtes un particulier ou une entreprise.',
             'telephone.required_if' => 'Le numéro de téléphone est obligatoire.',

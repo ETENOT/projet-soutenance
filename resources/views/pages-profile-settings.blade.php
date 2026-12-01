@@ -74,7 +74,7 @@
                                         <div class="mb-3">
 
                                             <label for="nameInput" class="form-label">
-                                                Nom complet
+                                                Nom et prénom complet
                                             </label>
 
                                             <input

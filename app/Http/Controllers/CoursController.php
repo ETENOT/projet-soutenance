@@ -13,6 +13,7 @@ use App\Models\Quiz;
 use App\Models\ResultatQuiz;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
+use App\Support\Tarification;
 
 class CoursController extends Controller
 {
@@ -319,6 +320,11 @@ class CoursController extends Controller
             // image facultative (logo ou photo de la formation) : 2 Mo maximum, formats courants
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
             'supprimer_image' => ['nullable', 'boolean'],
+                        // promotion facultative : pourcentage (1 à 99) + période (dates incluses, facultatives)
+            'promo_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'promo_debut' => ['nullable', 'date'],
+            // « après le début » seulement si un début est saisi (sinon la règle échouerait pour rien)
+            'promo_fin' => array_merge(['nullable', 'date'], request()->filled('promo_debut') ? ['after_or_equal:promo_debut'] : []),
         ];
     }
 
@@ -333,6 +339,11 @@ class CoursController extends Controller
             'image.uploaded' => "L'image est trop lourde : 2 Mo maximum. Réduisez sa taille ou choisissez une image plus légère.",
             'image.image'    => "Le fichier choisi n'est pas une image.",
             'image.mimes'    => "Format d'image non accepté : utilisez JPG, PNG, WEBP ou GIF.",
+            'promo_pourcentage.integer' => 'La réduction doit être un nombre entier (en %).',
+            'promo_pourcentage.between' => 'La réduction doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'promo_debut.date' => "La date de début de la promotion n'est pas valide.",
+            'promo_fin.date' => "La date de fin de la promotion n'est pas valide.",
+            'promo_fin.after_or_equal' => 'La fin de la promotion doit tomber le même jour que son début, ou après.',
         ];
     }
 
@@ -344,6 +355,12 @@ class CoursController extends Controller
     private function donneesValidees(Request $request, ?Cours $cours = null): array
     {
         $data = $request->validate($this->validationRules(), $this->messagesValidation());
+
+        // Pas de pourcentage = pas de promotion : on efface aussi les dates (sinon une date « orpheline »
+        // réapparaîtrait à la prochaine promotion)
+        if (empty($data['promo_pourcentage'])) {
+            $data['promo_pourcentage'] = $data['promo_debut'] = $data['promo_fin'] = null;
+        }
 
         // Ces deux champs ne sont pas des colonnes : on les retire avant l'enregistrement
         $supprimer = (bool) ($data['supprimer_image'] ?? false);
@@ -576,7 +593,8 @@ class CoursController extends Controller
         $inscriptions = Auth::user()
             ->inscriptions()
             ->with('classe.cours', 'paiement')
-            ->get();
+            ->latest('id')
+            ->paginate(10);
 
         return view('paiements.statut_paiement', [
             'inscriptions' => $inscriptions,

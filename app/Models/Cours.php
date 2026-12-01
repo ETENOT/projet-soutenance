@@ -5,6 +5,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Support\Tarification;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Cours extends Model
@@ -24,15 +25,50 @@ class Cours extends Model
     'prix_entreprise',
     'statut',
     'note_sur',   // nombre de questions tirées pour le quiz (NULL = toute la banque)
+    'promo_pourcentage',   // promotion : réduction en % (1 à 99), NULL = pas de promotion
+    'promo_debut',         // promotion : premier jour (inclus), NULL = sans limite
+    'promo_fin',           // promotion : dernier jour (inclus), NULL = sans limite
 ];
 
-// Un Cours a plusieurs Classes (sessions)
-public function classes()
+    protected $casts = [
+    'promo_debut' => 'date',
+    'promo_fin' => 'date',
+    ];
+
+    /**
+     * PROMOTION : vraie seulement si un pourcentage est défini ET si aujourd'hui est dans la période.
+     * Elle s'applique aux deux tarifs (particulier et entreprise).
+     */
+    public function promoActive(): bool
+    {
+        return Tarification::promoActive($this->promo_pourcentage, $this->promo_debut, $this->promo_fin, today());
+    }
+
+    // Pourcentage de la promotion en cours (0 = aucune) : sert au badge « -20 % » des cartes
+    public function promoPourcentage(): int
+    {
+        return $this->promoActive() ? Tarification::pourcentage($this->promo_pourcentage) : 0;
+    }
+
+    // Prix du catalogue, SANS promotion : 'particulier' (défaut) ou 'entreprise'
+    public function prixCatalogue(string $tarif = 'particulier'): float
+    {
+        return (float) ($tarif === 'entreprise' ? $this->prix_entreprise : $this->prix_particulier);
+    }
+
+    // Prix À PAYER pour ce tarif : prix du catalogue moins la promotion en cours (arrondi au franc)
+    public function prixAvecPromo(string $tarif = 'particulier'): float
+    {
+        return Tarification::appliquer($this->prixCatalogue($tarif), $this->promoPourcentage());
+    }
+
+    // Un Cours a plusieurs Classes (sessions)
+    public function classes()
     {
         return $this->hasMany(Classe::class);
     }
 
- // Un Cours a plusieurs Quiz
+    // Un Cours a plusieurs Quiz
     public function quizzes()
     {
         return $this->hasMany(Quiz::class);

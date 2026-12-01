@@ -401,7 +401,7 @@ class UtilisateurCsvImporter
     private function messages(): array
     {
         return [
-            'name.required' => 'le nom est obligatoire.',
+            'name.required' => 'le nom et le prénom sont obligatoires.',
             'email.required' => "l'adresse e-mail est obligatoire.",
             'email.email' => "l'adresse e-mail n'est pas valide.",
             'telephone.required' => 'le téléphone est obligatoire pour un particulier.',
@@ -443,7 +443,10 @@ class UtilisateurCsvImporter
     private function role(string $texte): ?string
     {
         $cle = $this->cle($texte);
-        if (in_array($cle, ['admin', 'administrateur', 'administratrice'], true)) {
+        // Tous les profils administrateurs (Role::ADMINS : super_admin, admin_centre, assistant)
+        // sont reconnus ici pour afficher le bon message (« ne s'importent pas ») au lieu de « rôle inconnu »
+        $profilsAdmin = array_map(fn ($r) => $this->cle($r), \App\Models\Role::ADMINS);
+        if (in_array($cle, ['admin', 'administrateur', 'administratrice'], true) || in_array($cle, $profilsAdmin, true)) {
             return 'admin';
         }
         foreach (self::ROLES as $role => $synonymes) {

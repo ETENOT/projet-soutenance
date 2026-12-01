@@ -26,7 +26,8 @@
 
     // Prix de la formation pour cette classe (tarif entreprise pour une classe de session) :
     // repère affiché dans la fenêtre « Mode de paiement »
-    $prixClasse = $classe->session_id ? $classe->cours->prix_entreprise : $classe->cours->prix_particulier;
+        // (promotion du cours comprise)
+    $prixClasse = $classe->cours->prixAvecPromo($classe->session_id ? 'entreprise' : 'particulier');
     $placesRestantes = max(0, $classe->capacite_max - $nbInscrits);
 
     // Jours déjà exclus ; si la validation vient d'échouer, on remet ce qui avait été saisi
@@ -229,7 +230,7 @@
                 <thead>
                     <tr class="table-light">
                         <th class="col-coche"><input type="checkbox" id="toutSelectionner" class="form-check-input" aria-label="Tout sélectionner" @disabled($ferme)></th>
-                        <th>Nom</th>
+                        <th>Nom et prénom</th>
                         <th>E-mail</th>
                         <th class="col-date">Inscrit le</th>
                         <th>Paiement</th>
@@ -337,7 +338,7 @@
 
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="nouveauNom" class="form-label">Nom <span class="text-danger">*</span></label>
+                        <label for="nouveauNom" class="form-label">Nom et prénom <span class="text-danger">*</span></label>
                         <input type="text" name="name" id="nouveauNom" maxlength="255" required
                                class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}">
                         @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -1089,4 +1090,4 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
-@endsection
+@endsection

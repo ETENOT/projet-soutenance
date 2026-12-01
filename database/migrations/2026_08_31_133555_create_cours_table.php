@@ -27,6 +27,9 @@ return new class extends Migration
             // Exemple : 150000.50            
             $table->decimal('prix_entreprise', 10, 2);
             $table->decimal('prix_particulier', 10, 2);
+            $table->unsignedTinyInteger('promo_pourcentage')->nullable();
+            $table->date('promo_debut')->nullable();
+            $table->date('promo_fin')->nullable();
             $table->timestamps();
         });
     }

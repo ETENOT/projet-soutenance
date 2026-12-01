@@ -309,8 +309,16 @@
                             <td class="text-muted cellule-tronquee-lg" title="{{ $inscription->user->email }}">{{ $inscription->user->email }}</td>
                             <td class="cellule-tronquee" title="{{ $inscription->classe->cours->titre }}">{{ $inscription->classe->cours->titre }}</td>
                             <td class="cellule-tronquee-sm" title="{{ $inscription->classe->nom }}">{{ $inscription->classe->nom }}</td>
-                            <td>{{ $fcfa($verse) }}</td>
-                            <td>{{ $fcfa($reste) }}</td>
+                            <td>{{ $fcfa($verse) }}
+                                {{-- Remise accordée à cette inscription (le motif s'affiche au survol) --}}
+                                @if ($inscription->remise_pourcentage)
+                                    <span class="badge bg-warning-subtle text-warning ms-1"
+                                          title="Remise accordée{{ $inscription->remise_motif ? ' : ' . $inscription->remise_motif : '' }}">-{{ $inscription->remise_pourcentage }} %</span>
+                                @endif
+                            </td>
+                            <td>
+                                {{ $fcfa($reste) }}
+                            </td>
                             {{-- Payé / Paiement partiel / En attente (le reste est déjà dans sa colonne) --}}
                             <td>@include('paiements._statut-badge', ['inscription' => $inscription, 'sansReste' => true])</td>
                             <td class="text-end">
@@ -354,6 +362,9 @@
                                             data-cours="{{ $inscription->classe->cours_id }}"
                                             data-date="{{ \Carbon\Carbon::parse($inscription->date_inscription)->format('Y-m-d') }}"
                                             data-payee="{{ $payee ? '1' : '' }}"
+                                            data-remise="{{ $inscription->remise_pourcentage }}"
+                                            data-remise-motif="{{ $inscription->remise_motif }}"
+                                            data-soldee="{{ $inscription->estSoldee() ? '1' : '' }}"
                                             data-bloque="{{ $inscription->classe->etat !== 'a_venir' ? '1' : '' }}">
                                         <i class="ri-edit-line"></i>
                                     </button>
@@ -605,6 +616,28 @@
                                value="{{ old('date_inscription', today()->toDateString()) }}" required>
                     </div>
 
+                    {{-- Remise (facultative) sur CETTE inscription, en plus de la promotion éventuelle du cours.
+                         Masquée pour une classe d'entreprise ; verrouillée quand l'inscription est déjà payée. --}}
+                    <div class="row mt-3" id="blocRemise">
+                        <div class="col-4">
+                            <label for="champRemise" class="form-label">Remise (%)</label>
+                            <input type="number" name="remise_pourcentage" id="champRemise" min="1" max="99" step="1"
+                                   class="form-control @error('remise_pourcentage') is-invalid @enderror"
+                                   value="{{ old('remise_pourcentage') }}" placeholder="Aucune">
+                        </div>
+                        <div class="col-8">
+                            <label for="champRemiseMotif" class="form-label">Motif (facultatif)</label>
+                            <input type="text" name="remise_motif" id="champRemiseMotif" maxlength="150"
+                                   class="form-control" value="{{ old('remise_motif') }}" placeholder="Ex. ancien stagiaire, partenaire…">
+                        </div>
+                        @error('remise_pourcentage')
+                            <div class="col-12 text-danger fs-13 mt-1">{{ $message }}</div>
+                        @enderror
+                        <div class="col-12 form-text d-none" id="noteRemise">
+                            Inscription déjà payée : la remise ne peut plus être modifiée.
+                        </div>
+                    </div>
+
                     {{-- Classe d'entreprise : la formation est réglée par l'entreprise, pas de choix à faire --}}
                     <div class="alert alert-success py-2 small mt-3 mb-0 d-none" id="notePayeEntreprise">
                         <i class="ri-building-line me-1"></i>Classe d'entreprise : l'inscription sera automatiquement enregistrée comme <strong>Payé</strong>.
@@ -698,9 +731,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const option = champ('champClasse').selectedOptions[0];
         const classeEntreprise = !!(option && option.dataset.entreprise === '1');
         const masquer = modif || classeEntreprise;
+        // Remise : masquée pour une classe d'entreprise ; verrouillée si l'inscription est payée EN TOTALITÉ ;
+        // avec un paiement partiel elle reste modifiable (le reste à payer est recalculé)
+        const etatRemise = champ('champRemise').dataset.etat || '';   // '' | 'partielle' | 'soldee'
+        const verrouillee = etatRemise === 'soldee';
         champ('blocModePaiement').classList.toggle('d-none', masquer);
         champ('blocModePaiement').disabled = masquer;
         champ('notePayeEntreprise').classList.toggle('d-none', modif || !classeEntreprise);
+        champ('blocRemise').classList.toggle('d-none', classeEntreprise);
+        champ('blocRemise').classList.toggle('d-none', classeEntreprise);
+        champ('champRemise').disabled = classeEntreprise || verrouillee;       // champ désactivé = non envoyé
+        champ('champRemiseMotif').disabled = classeEntreprise || verrouillee;
+        champ('noteRemise').textContent = verrouillee
+            ? 'Inscription payée en totalité : la remise ne peut plus être modifiée.'
+            : 'Paiement partiel : le reste à payer sera recalculé avec la remise.';
+        champ('noteRemise').classList.toggle('d-none', classeEntreprise || etatRemise === '');
     }
     champ('champClasse').addEventListener('change', majModePaiement);
 
@@ -731,6 +776,10 @@ document.addEventListener('DOMContentLoaded', function () {
             filtrerClasses(d.classe, d.payee ? d.cours : null);
             champ('champClasse').value = d.classe;
             champ('champDate').value = d.date;
+            champ('champRemise').value = d.remise || '';
+            champ('champRemiseMotif').value = d.remiseMotif || '';
+            // état du paiement : '' (rien payé) | 'partielle' | 'soldee'
+            champ('champRemise').dataset.etat = d.soldee ? 'soldee' : (d.payee ? 'partielle' : '');
 
             if (d.bloque) {
                 note.textContent = "La classe a déjà commencé : l'inscription ne peut plus changer de classe (seule la date est modifiable).";
@@ -748,6 +797,9 @@ document.addEventListener('DOMContentLoaded', function () {
             Array.from(champ('champUtilisateur').options).forEach(o => o.hidden = false);
             champ('champClasse').value = '';
             champ('champDate').value = aujourdhui;
+            champ('champRemise').value = '';
+            champ('champRemiseMotif').value = '';
+            champ('champRemise').dataset.etat = '';
         }
         majModePaiement();
     });
@@ -805,4 +857,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-@endsection
+@endsection

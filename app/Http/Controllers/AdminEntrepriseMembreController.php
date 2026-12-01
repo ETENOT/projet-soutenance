@@ -210,7 +210,7 @@ class AdminEntrepriseMembreController extends Controller
     private function messages(): array
     {
         return [
-            'name.required' => 'Le nom est obligatoire.',
+            'name.required' => 'Le nom et le prénom sont obligatoires.',
             'email.required' => 'L’adresse e-mail est obligatoire.',
             'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
             'telephone.required' => 'Le téléphone est obligatoire pour un particulier.',

@@ -12,6 +12,7 @@ use App\Services\PaiementService;
 use App\Http\Controllers\Concerns\ChoixPaiementAdmin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\Tarification;
 
 /**
  * Gestion des inscriptions (administrateur) : liste filtrable, création, fiche, modification, suppression.
@@ -165,11 +166,17 @@ class AdminInscriptionController extends Controller
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'classe_id' => ['required', 'integer', 'exists:classes,id'],
             'date_inscription' => ['required', 'date', 'before_or_equal:today'],
+            // Remise facultative accordée à cette inscription (en %), avec son motif
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'user_id.required' => 'Choisissez l\'utilisateur à inscrire.',
             'classe_id.required' => 'Choisissez une classe.',
             'date_inscription.required' => 'La date d\'inscription est obligatoire.',
             'date_inscription.before_or_equal' => 'La date d\'inscription ne peut pas être dans le futur.',
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
 
         $user = User::with('role')->findOrFail($data['user_id']);
@@ -193,8 +200,12 @@ class AdminInscriptionController extends Controller
                 $montantPartiel = null;
             }
 
-            // Paiement partiel : la somme doit rester inférieure au prix de la formation
-            if ($erreur = $this->erreurMontantPartiel($montantPartiel, (float) $paiementService->montantPour($classe, $user), $user->name)) {
+            // Remise individuelle : jamais sur une classe d'entreprise (déjà facturée au tarif entreprise)
+            $remise = $classe->estDeSession() ? null : ($data['remise_pourcentage'] ?? null);
+            $motifRemise = $remise ? ($data['remise_motif'] ?? null) : null;
+
+            // Paiement partiel : la somme doit rester inférieure au prix À PAYER (promotion et remise comprises)
+            if ($erreur = $this->erreurMontantPartiel($montantPartiel, (float) $paiementService->montantPour($classe, $user, $remise), $user->name)) {
                 return $erreur;
             }
 
@@ -202,6 +213,8 @@ class AdminInscriptionController extends Controller
                 'user_id' => $user->id,
                 'classe_id' => $classe->id,
                 'date_inscription' => $data['date_inscription'],
+                'remise_pourcentage' => $remise,
+                'remise_motif' => $motifRemise,
             ]);
 
             $paiement = $paiementService->creerAuComptoir($inscription, $montantPartiel);
@@ -226,7 +239,8 @@ class AdminInscriptionController extends Controller
             'user_id' => $user->id,
             'message' => 'Inscription enregistrée : « ' . $resultat->classe->cours->titre . ' », début le '
                 . $resultat->classe->date_debut->format('d/m/Y') . '.'
-                . ($paiement?->estPartiel() ? ' Paiement partiel enregistré au comptoir.' : ' Paiement confirmé au comptoir.'),
+                . ($paiement?->estPartiel() ? ' Paiement partiel enregistré au comptoir.' : ' Paiement confirmé au comptoir.')
+                . ($resultat->remise_pourcentage ? ' Remise de ' . $resultat->remise_pourcentage . ' % appliquée.' : ''),
         ]);
 
         // Email hors transaction : un échec d'envoi n'annule pas l'inscription
@@ -271,14 +285,35 @@ class AdminInscriptionController extends Controller
         $data = $request->validate([
             'classe_id' => ['required', 'integer', 'exists:classes,id'],
             'date_inscription' => ['required', 'date', 'before_or_equal:today'],
+            // Remise : SANS ces deux règles, Laravel retire les champs de $data et la remise n'est jamais vue
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . \App\Support\Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'classe_id.required' => 'Choisissez une classe.',
             'date_inscription.required' => 'La date d\'inscription est obligatoire.',
             'date_inscription.before_or_equal' => 'La date d\'inscription ne peut pas être dans le futur.',
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . \App\Support\Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
 
         $inscription->load('user', 'classe.cours', 'paiement');
         $changeDeClasse = (int) $data['classe_id'] !== $inscription->classe_id;
+                // Remise : le champ n'est envoyé que s'il est modifiable (désactivé dans la fenêtre quand l'inscription
+        // est payée en totalité). Sans changement de remise, rien n'est touché.
+        $remiseEnvoyee = $request->exists('remise_pourcentage');
+        $nouvelleRemise = $data['remise_pourcentage'] ?? null;
+        $nouveauMotif = $nouvelleRemise ? ($data['remise_motif'] ?? null) : null;
+        $remiseChange = $remiseEnvoyee
+            && ((int) $nouvelleRemise !== (int) $inscription->remise_pourcentage || $nouveauMotif !== $inscription->remise_motif);
+
+        
+
+        // Contrôle AVANT toute modification : inscription soldée = refus ; paiement partiel = le nouveau prix
+        // doit rester supérieur au montant déjà versé
+        if ($remiseChange && ($erreurRemise = app(PaiementService::class)->erreurRemise($inscription, $nouvelleRemise))) {
+            return back()->withInput()->withErrors(['remise_pourcentage' => $erreurRemise]);
+        }
 
         // Une inscription ne passe jamais d'une classe publique à une classe de session (ni l'inverse) :
         // on désinscrit puis on réinscrit depuis la session de l'entreprise
@@ -329,6 +364,10 @@ class AdminInscriptionController extends Controller
             $inscription->update(['date_inscription' => $data['date_inscription']]);
         }
 
+                // Enregistre la remise ; avec un paiement partiel, le total du paiement (donc le reste à payer) est recalculé
+        if ($remiseChange) {
+            app(PaiementService::class)->appliquerRemise($inscription, $nouvelleRemise, $nouveauMotif);
+        }
         return redirect()->route('admin.inscriptions.index')->with('success', 'Inscription modifiée.');
     }
 
@@ -454,4 +493,4 @@ class AdminInscriptionController extends Controller
             ->orderBy('date_debut')
             ->get();
     }
-}
+}

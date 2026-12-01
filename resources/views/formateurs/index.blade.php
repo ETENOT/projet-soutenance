@@ -187,7 +187,7 @@
                 <thead>
                     <tr class="table-light">
                         <th class="col-coche"><input type="checkbox" id="toutSelectionner" class="form-check-input" aria-label="Tout sélectionner"></th>
-                        <th>Nom</th>
+                        <th>Nom et prénom</th>
                         <th>E-mail</th>
                         <th class="col-nombre">Classes</th>
                         <th class="col-nombre">En cours</th>
@@ -551,7 +551,7 @@
                     @endif
 
                     <div class="mb-3">
-                        <label for="champNom" class="form-label">Nom complet</label>
+                        <label for="champNom" class="form-label">Nom et prénom complet</label>
                         <input type="text" name="name" id="champNom" class="form-control" value="{{ old('name') }}" required>
                     </div>
 

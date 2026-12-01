@@ -38,7 +38,7 @@
             <table class="table table-hover align-middle table-nowrap mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Nom</th>
+                        <th>Nom et prénom</th>
                         <th>E-mail</th>
                         <th>Téléphone</th>
                         <th class="text-end">Actions</th>

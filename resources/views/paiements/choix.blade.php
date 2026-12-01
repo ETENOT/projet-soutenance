@@ -58,6 +58,13 @@ Choix du paiement
                     {{ number_format($montant, 0, ',', ' ') }} fcfa
                 </h3>
 
+                {{-- Rappel de la promotion appliquée au prix ci-dessus --}}
+                @if($classe->cours->promoPourcentage() > 0)
+                    <small class="text-danger fw-semibold">
+                        <i class="ri-price-tag-3-line me-1"></i>Promotion de {{ $classe->cours->promoPourcentage() }} % appliquée
+                    </small>
+                @endif
+
             </div>
         </div>
 

@@ -23,10 +23,10 @@
     
             <!-- Nom -->
             <div class="mb-3">
-                <label for="name" class="form-label">Nom <span class="text-danger">*</span></label>
+                <label for="name" class="form-label">Nom et prénom <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('name') is-invalid @enderror"
                        name="name" id="name" value="{{ old('name') }}"
-                       placeholder="Entrez votre nom" required autofocus>
+                       placeholder="Entrez votre nom et prénom" required autofocus>
                 @error('name')
                     <span class="invalid-feedback" role="alert">
                         <strong>{{ $message }}</strong>

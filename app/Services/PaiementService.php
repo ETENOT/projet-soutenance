@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\PaiementConfirme;
 use Illuminate\Support\Facades\DB;
 use Throwable;
+use App\Support\Tarification;
 
 /**
  * Tout ce qui concerne l'enregistrement des paiements.
@@ -164,6 +165,83 @@ class PaiementService
     }
 
     /**
+     * Ajoute un versement en ligne à un paiement partiel (bouton « Payer le reste »).
+     * Retourne null si l'inscription n'a pas de paiement partiel.
+     */
+    public function completerEnLigne(
+        Inscription $inscription,
+        float $montantVerse,
+        string $reference,
+        ?string $operateurTransactionId = null,
+        ?string $operateurStatut = null,
+        ?string $operateurResultat = null
+    ): ?Paiement {
+        return DB::transaction(function () use (
+            $inscription,
+            $montantVerse,
+            $reference,
+            $operateurTransactionId,
+            $operateurStatut,
+            $operateurResultat
+        ) {
+            $paiement = Paiement::with('inscription.classe.cours')
+                ->where('inscription_id', $inscription->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $paiement || ! $paiement->estPartiel()) {
+                return null;
+            }
+
+            $total = (float) $paiement->montant_total;
+            $somme = (float) $paiement->montant + $montantVerse;
+            $verse = min($somme, $total);
+            $statut = $verse >= $total ? Paiement::STATUT_VALIDE : Paiement::STATUT_PARTIEL;
+
+            // Plus d'argent reçu que le prix : à rembourser par l'administration
+            if ($somme > $total) {
+                logger()->error('Trop-perçu sur un paiement.', [
+                    'reference' => $reference,
+                    'trop_percu' => $somme - $total,
+                ]);
+            }
+
+            $paiement->update([
+                'montant' => $verse,
+                'statut' => $statut,
+                'mode' => 'mobile_money',
+                'reference' => $reference,
+                'operateur_transaction_id' => $operateurTransactionId,
+                'operateur_statut' => $operateurStatut,
+                'operateur_resultat' => $operateurResultat,
+            ]);
+
+            $titre = $paiement->inscription->classe->cours->titre;
+
+            Notification::create([
+                'user_id' => $paiement->inscription->user_id,
+                'message' => $statut === Paiement::STATUT_VALIDE
+                    ? 'Votre formation « ' . $titre . ' » est maintenant entièrement payée ('
+                        . $this->fcfa($verse) . ').'
+                    : 'Versement reçu pour « ' . $titre . ' ». Reste à payer : '
+                        . $this->fcfa($total - $verse) . '.',
+            ]);
+
+            return $paiement;
+        });
+    }
+
+    // Après un versement complémentaire : e-mail, puis attestation si tout est réglé
+    public function apresComplement(Paiement $paiement): void
+    {
+        $this->envoyerEmail($paiement);
+
+        if ($paiement->statut === Paiement::STATUT_VALIDE) {
+            $this->delivrerAttestationSiPossible($paiement->inscription);
+        }
+    }
+
+    /**
      * Envoie l'e-mail de confirmation du paiement (complet ou partiel).
      */
     public function envoyerEmail(Paiement $paiement): void
@@ -185,26 +263,99 @@ class PaiementService
         $inscription->loadMissing('classe.cours', 'classe.session', 'user.role');
 
         // Inscription faite via une entreprise (classe de session) : tarif entreprise
+        // (avec la promotion du cours, mais jamais de remise individuelle)
         if ($inscription->via_entreprise_id) {
-            return $inscription->classe->cours->prix_entreprise;
+            return $inscription->classe->cours->prixAvecPromo('entreprise');
         }
 
-        return $this->montantPour($inscription->classe, $inscription->user);
+        // Inscription personnelle : la remise accordée à CETTE inscription s'ajoute à la promotion du cours
+        return $this->montantPour($inscription->classe, $inscription->user, $inscription->remise_pourcentage);
     }
 
     /**
      * Montant total dû par $user pour $classe, AVANT que l'inscription existe
      * (même règle que montantDe) : tarif entreprise pour un compte entreprise ou une
      * classe de session, tarif particulier sinon.
+     *
+     * Calcul en deux temps, toujours dans cet ordre :
+     *   1. la PROMOTION du cours, si elle est en cours (pourcentage sur le prix du catalogue) ;
+     *   2. la REMISE de l'inscription ($remise, en %), appliquée sur le prix déjà promotionnel
+     *      (les deux se cumulent). Jamais de remise sur une classe de session : l'entreprise
+     *      est facturée au tarif entreprise.
      */
-    public function montantPour(Classe $classe, User $user)
+    public function montantPour(Classe $classe, User $user, ?int $remise = null): float
     {
         $classe->loadMissing('cours');
         $user->loadMissing('role');
 
-        return $user->role?->nom === 'entreprise' || $classe->session_id
-            ? $classe->cours->prix_entreprise
-            : $classe->cours->prix_particulier;
+        $tarifEntreprise = $user->role?->nom === 'entreprise' || $classe->session_id;
+        $prix = $classe->cours->prixAvecPromo($tarifEntreprise ? 'entreprise' : 'particulier');
+
+        return $classe->session_id ? $prix : Tarification::appliquer($prix, $remise);
+    }
+
+        /**
+     * Contrôle (sans rien modifier) d'un changement de remise sur une inscription EXISTANTE.
+     * Rend le message d'erreur à afficher, ou null si le changement est possible :
+     *   - aucun paiement : possible (la remise jouera à l'encaissement) ;
+     *   - payée en totalité : refusée (il faudrait rembourser la différence) ;
+     *   - paiement partiel : possible si le nouveau prix reste SUPÉRIEUR à ce qui est déjà versé.
+     */
+    public function erreurRemise(Inscription $inscription, ?int $remise): ?string
+    {
+        $paiement = $inscription->paiement;
+
+        // Rien n'est payé : aucune contrainte
+        if (! $paiement) {
+            return null;
+        }
+
+        // Soldée : on ne touche plus au prix (sinon il faudrait rembourser ou réclamer la différence)
+        if ($paiement->statut === Paiement::STATUT_VALIDE) {
+            return 'Inscription payée en totalité : la remise ne peut plus être modifiée (il faudrait rembourser la différence).';
+        }
+
+        // Paiement partiel : le nouveau prix doit rester supérieur au montant déjà versé
+        $nouveauTotal = $this->totalAvecRemise($inscription, $remise);
+        $verse = (float) $paiement->montant;
+
+        if ($nouveauTotal <= $verse) {
+            return 'Avec cette remise, le prix (' . number_format($nouveauTotal, 0, ',', ' ') . ' fcfa) ne dépasserait plus '
+                . 'le montant déjà versé (' . number_format($verse, 0, ',', ' ') . ' fcfa) : choisissez une remise plus faible.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Enregistre la remise sur l'inscription et, s'il existe un paiement partiel, recalcule son total
+     * (le reste à payer baisse d'autant). À appeler APRÈS erreurRemise().
+     */
+    public function appliquerRemise(Inscription $inscription, ?int $remise, ?string $motif): void
+    {
+        // Transaction : la remise et le total du paiement changent ensemble, ou pas du tout
+        DB::transaction(function () use ($inscription, $remise, $motif) {
+            // Le nouveau total se calcule AVANT de changer la remise stockée (il part de l'ancienne)
+            $nouveauTotal = $inscription->paiement ? $this->totalAvecRemise($inscription, $remise) : null;
+
+            $inscription->update([
+                'remise_pourcentage' => $remise,
+                'remise_motif' => $remise ? $motif : null,   // pas de remise = pas de motif
+            ]);
+
+            // Paiement partiel : le montant versé ne change pas, seul le total (donc le reste) change
+            if ($nouveauTotal !== null) {
+                $inscription->paiement->update(['montant_total' => $nouveauTotal]);
+            }
+        });
+    }
+
+    // Nouveau total d'une inscription qui a un paiement : prix figé avant remise, puis nouvelle remise
+    private function totalAvecRemise(Inscription $inscription, ?int $remise): float
+    {
+        $base = Tarification::avantRemise((float) $inscription->paiement->montant_total, $inscription->remise_pourcentage);
+
+        return Tarification::appliquer($base, $remise);
     }
 
     /**

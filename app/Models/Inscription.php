@@ -9,10 +9,13 @@ use Illuminate\Validation\ValidationException;
 
 class Inscription extends Model
 {
-    protected $fillable = ['date_inscription', 'statut', 'user_id', 'classe_id','taux_presence', 'attestation_eligible',];
+    protected $fillable = ['date_inscription', 'statut', 'user_id', 'classe_id','taux_presence', 'attestation_eligible',
+        'remise_pourcentage', 'remise_motif',   // remise accordée par l'admin à cette inscription
+    ];
 
     protected $casts = [
         'attestation_eligible' => 'boolean',
+        'remise_pourcentage' => 'integer',
     ];
 
     /**

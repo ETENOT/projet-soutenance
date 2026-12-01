@@ -17,6 +17,9 @@ return new class extends Migration
             // État de l'inscription
             $table->string('statut')->default('en_attente');
 
+            $table->unsignedTinyInteger('remise_pourcentage')->nullable();
+            $table->string('remise_motif', 150)->nullable(); 
+
             // Renseignés UNIQUEMENT à la fermeture de la classe (voir ClasseClotureService) :
             // - taux_presence : pourcentage de séances où le stagiaire était présent
             // - attestation_eligible : false si taux_presence < 75 % (Classe::SEUIL_ATTESTATION)

@@ -59,7 +59,7 @@ return [
     'password' => 'Le mot de passe est incorrect.',
 
     'attributes' => [
-        'name' => 'nom',
+        'name' => 'nom et prénom',
         'email' => 'adresse e-mail',
         'password' => 'mot de passe',
         'password_confirmation' => 'confirmation du mot de passe',

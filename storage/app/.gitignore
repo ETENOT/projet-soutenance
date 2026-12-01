@@ -1,3 +1,9 @@
+# Ignorer tout par défaut dans le disque public
 *
-!public/
 !.gitignore
+
+# Sauf les images des cours (storage/app/public/cours/images/)
+!cours/
+cours/*
+!cours/images/
+!cours/images/*

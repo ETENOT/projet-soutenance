@@ -33,12 +33,12 @@
 
             {{-- Nom proposé par Google, modifiable --}}
             <div class="mb-3">
-                <label for="name" class="form-label">Nom complet <span class="text-danger">*</span></label>
+                <label for="name" class="form-label">Nom et prénom complet <span class="text-danger">*</span></label>
                 <input type="text" name="name" id="name" required
                        class="form-control @error('name') is-invalid @enderror"
                        value="{{ old('name', $google['name']) }}">
                 <div class="invalid-feedback">
-                    @error('name') <strong>{{ $message }}</strong> @else Veuillez saisir votre nom. @enderror
+                    @error('name') <strong>{{ $message }}</strong> @else Veuillez saisir votre nom et prénom. @enderror
                 </div>
             </div>
 

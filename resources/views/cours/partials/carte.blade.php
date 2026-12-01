@@ -15,6 +15,9 @@
         'ri-book-open-line',
     ];
 
+        // Promotion en cours : pourcentage (0 = aucune) et tarif affiché selon le rôle du visiteur
+    $promo = $unCours->promoPourcentage();
+    $tarif = $role === 'entreprise' ? 'entreprise' : 'particulier';
     $icon = $icones[($index ?? 0) % count($icones)];
     $nomCategorie = $unCours->categorie?->nom;
     $categorie = strtolower((string) $nomCategorie);
@@ -34,6 +37,15 @@
 @endphp
 
 <div class="card card-animate h-100 overflow-hidden border shadow-sm mb-0">
+
+    {{-- Badge de promotion : coin supérieur droit de la carte, au-dessus de l'image (la carte est en position relative) --}}
+    @if($promo > 0)
+        <span class="badge bg-danger fs-12 fw-bold shadow position-absolute top-0 end-0 m-2"
+              style="z-index: 3;"
+              title="Promotion{{ $unCours->promo_fin ? ' jusqu\'au ' . $unCours->promo_fin->format('d/m/Y') : '' }}">
+            -{{ $promo }} %
+        </span>
+    @endif
 
     {{-- Bandeau d'image : image du cours ou icône de secours --}}
     @if(!empty($unCours->image))
@@ -84,7 +96,11 @@
             <div class="lh-sm">
                 <small class="text-muted d-block">À partir de</small>
                 <span class="fw-bold text-danger">
-                    {{ number_format($role === 'entreprise' ? $unCours->prix_entreprise : $unCours->prix_particulier, 0, ',', ' ') }} FCFA
+                    {{-- Promotion : prix d'origine barré, puis prix à payer --}}
+                    @if($promo > 0)
+                        <span class="text-muted fw-normal text-decoration-line-through small me-1">{{ number_format($unCours->prixCatalogue($tarif), 0, ',', ' ') }}</span>
+                    @endif
+                    {{ number_format($unCours->prixAvecPromo($tarif), 0, ',', ' ') }} FCFA
                 </span>
             </div>
             <a href="{{ route('cours.show', $unCours) }}" class="btn btn-primary btn-sm fw-semibold text-nowrap">

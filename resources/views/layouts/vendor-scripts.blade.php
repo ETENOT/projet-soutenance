@@ -17,5 +17,8 @@
 @unless (str_contains($scriptsDeLaPage, 'build/js/app.js'))
     <script src="{{ URL::asset('build/js/app.js') }}"></script>
 @endunless
+{{-- Plein écran conservé sur toutes les pages jusqu'au prochain clic sur le bouton :
+     la navigation se fait dans un cadre plein écran, voir build/js/plein-ecran.js --}}
+<script src="{{ URL::asset('build/js/plein-ecran.js') }}"></script>
 @yield('script')
 @yield('script-bottom')

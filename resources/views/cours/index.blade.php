@@ -325,6 +325,13 @@
                             </td>
                             <td>
                                 <span class="fw-semibold">{{ $unCours->titre }}</span>
+                                {{-- Rouge = promotion en cours ; gris = pourcentage saisi mais hors période --}}
+                                @if($unCours->promoPourcentage() > 0)
+                                    <span class="badge bg-danger ms-1">-{{ $unCours->promoPourcentage() }} %</span>
+                                @elseif($unCours->promo_pourcentage)
+                                    <span class="badge bg-secondary-subtle text-secondary ms-1"
+                                          title="La période de la promotion n'est pas en cours">Promo -{{ $unCours->promo_pourcentage }} % inactive</span>
+                                @endif
                             </td>
                             <td>{{ $unCours->categorie?->nom ?? '—' }}</td>
                             <td>{{ number_format($unCours->prix_particulier, 0, ',', ' ') }} FCFA</td>
@@ -348,6 +355,9 @@
                                             data-categorie="{{ $unCours->categorie_id }}"
                                             data-prix-particulier="{{ (int) $unCours->prix_particulier }}"
                                             data-prix-entreprise="{{ (int) $unCours->prix_entreprise }}"
+                                            data-promo-pourcentage="{{ $unCours->promo_pourcentage }}"
+                                            data-promo-debut="{{ $unCours->promo_debut?->format('Y-m-d') }}"
+                                            data-promo-fin="{{ $unCours->promo_fin?->format('Y-m-d') }}"
                                             data-description="{{ $unCours->description }}"
                                             data-image="{{ $unCours->image ? '1' : '' }}">
                                         <i class="ri-edit-line"></i>
@@ -402,6 +412,18 @@
 
                 <dt class="col-sm-4">Prix entreprise</dt>
                 <dd class="col-sm-8">{{ number_format($unCours->prix_entreprise, 0, ',', ' ') }} FCFA</dd>
+
+                <dt class="col-sm-4">Promotion</dt>
+                <dd class="col-sm-8">
+                    @if($unCours->promo_pourcentage)
+                        -{{ $unCours->promo_pourcentage }} %
+                        ({{ $unCours->promo_debut ? 'du ' . $unCours->promo_debut->format('d/m/Y') : 'sans date de début' }}
+                        {{ $unCours->promo_fin ? 'au ' . $unCours->promo_fin->format('d/m/Y') : ', sans date de fin' }})
+                        — {{ $unCours->promoActive() ? 'en cours' : 'hors période' }}
+                    @else
+                        Aucune
+                    @endif
+                </dd>
 
                 <dt class="col-sm-4">Chapitres</dt>
                 <dd class="col-sm-8">{{ $unCours->chapitres_count }}</dd>
@@ -532,6 +554,34 @@
                         </div>
                     </div>
 
+                    {{-- Promotion (facultative) : même pourcentage sur les deux tarifs, période facultative --}}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="fw-semibold mb-2">
+                            <i class="ri-price-tag-3-line text-danger me-1"></i>Promotion (facultatif)
+                        </div>
+                        <div class="row">
+                            <div class="col-4">
+                                <label for="champPromoPourcentage" class="form-label">Réduction (%)</label>
+                                <input type="number" name="promo_pourcentage" id="champPromoPourcentage" min="1" max="99" step="1"
+                                       class="form-control" value="{{ old('promo_pourcentage') }}" placeholder="Aucune">
+                            </div>
+                            <div class="col-4">
+                                <label for="champPromoDebut" class="form-label">Du</label>
+                                <input type="date" name="promo_debut" id="champPromoDebut"
+                                       class="form-control" value="{{ old('promo_debut') }}">
+                            </div>
+                            <div class="col-4">
+                                <label for="champPromoFin" class="form-label">Au (inclus)</label>
+                                <input type="date" name="promo_fin" id="champPromoFin"
+                                       class="form-control" value="{{ old('promo_fin') }}">
+                            </div>
+                        </div>
+                        <div class="form-text">
+                            Un badge « -% » s'affiche sur la carte du cours. Dates vides = sans limite de durée ;
+                            réduction vide = pas de promotion.
+                        </div>
+                    </div>
+
                     <div class="mb-3">
                         <label for="champDescription" class="form-label">Description (facultatif)</label>
                         <textarea name="description" id="champDescription" rows="3" class="form-control">{{ old('description') }}</textarea>
@@ -637,6 +687,9 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champCategorie').value = d.categorie || '';
             champ('champPrixParticulier').value = d.prixParticulier;
             champ('champPrixEntreprise').value = d.prixEntreprise;
+            champ('champPromoPourcentage').value = d.promoPourcentage || '';
+            champ('champPromoDebut').value = d.promoDebut || '';
+            champ('champPromoFin').value = d.promoFin || '';
             champ('champDescription').value = d.description || '';
             champ('blocSupprimerImage').classList.toggle('d-none', !d.image);
         } else {
@@ -646,6 +699,9 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champCategorie').value = '';
             champ('champPrixParticulier').value = '';
             champ('champPrixEntreprise').value = '';
+            champ('champPromoPourcentage').value = '';
+            champ('champPromoDebut').value = '';
+            champ('champPromoFin').value = '';
             champ('champDescription').value = '';
         }
         champ('champImage').value = '';

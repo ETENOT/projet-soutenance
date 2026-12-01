@@ -111,24 +111,38 @@
         <div class="col-lg-4">
             <div class="card h-100 border shadow-sm bg-light mb-0">
                 <div class="card-body p-4">
-                    <div class="text-muted small mb-1">Tarif du cours</div>
+                    @php $promo = $cours->promoPourcentage(); @endphp
 
+                    <div class="text-muted small mb-1">
+                        Tarif du cours
+                        @if($promo > 0)
+                            <span class="badge bg-danger ms-1">-{{ $promo }} %</span>
+                        @endif
+                    </div>
+
+                    {{-- Promotion : le partial affiche prix barré + prix à payer --}}
                     @if($role === 'entreprise')
                         <div class="fs-2 fw-bold text-body">
-                            {{ number_format($cours->prix_entreprise, 0, ',', ' ') }} FCFA
+                            @include('cours.partials.prix', ['cours' => $cours, 'tarif' => 'entreprise'])
                         </div>
                     @elseif($role === 'particulier')
                         <div class="fs-2 fw-bold text-body">
-                            {{ number_format($cours->prix_particulier, 0, ',', ' ') }} FCFA
+                            @include('cours.partials.prix', ['cours' => $cours, 'tarif' => 'particulier'])
                         </div>
                     @else
                         <div class="fs-2 fw-bold text-body">
-                            {{ number_format($cours->prix_particulier, 0, ',', ' ') }} FCFA
+                            @include('cours.partials.prix', ['cours' => $cours, 'tarif' => 'particulier'])
                             <small class="fs-6 fw-normal text-muted">particulier</small>
                         </div>
                         <div class="fw-semibold">
-                            {{ number_format($cours->prix_entreprise, 0, ',', ' ') }} FCFA
+                            @include('cours.partials.prix', ['cours' => $cours, 'tarif' => 'entreprise'])
                             <small class="fw-normal text-muted">entreprise</small>
+                        </div>
+                    @endif
+
+                    @if($promo > 0 && $cours->promo_fin)
+                        <div class="small text-danger fw-semibold mt-1">
+                            <i class="ri-time-line me-1"></i>Promotion jusqu'au {{ $cours->promo_fin->format('d/m/Y') }}
                         </div>
                     @endif
 

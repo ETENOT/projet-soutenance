@@ -134,7 +134,7 @@
                 <thead>
                     <tr class="table-light">
                         <th><input type="checkbox" id="toutSelectionner" class="form-check-input" aria-label="Tout sélectionner"></th>
-                        <th>Nom</th>
+                        <th>Nom et prénom</th>
                         <th>E-mail</th>
                         <th>Téléphone</th>
                         <th>Inscrit le</th>
@@ -289,7 +289,7 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="nouveauNom" class="form-label">Nom complet <span class="text-danger">*</span></label>
+                            <label for="nouveauNom" class="form-label">Nom et prénom complet <span class="text-danger">*</span></label>
                             <input type="text" name="name" id="nouveauNom" class="form-control"
                                    value="{{ $modeAvecErreur === 'nouveau' ? old('name') : '' }}" required>
                         </div>
@@ -356,7 +356,7 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="modifNom" class="form-label">Nom complet <span class="text-danger">*</span></label>
+                            <label for="modifNom" class="form-label">Nom et prénom complet <span class="text-danger">*</span></label>
                             <input type="text" name="name" id="modifNom" class="form-control"
                                    value="{{ $modeAvecErreur === 'modif' ? old('name') : '' }}" required>
                         </div>

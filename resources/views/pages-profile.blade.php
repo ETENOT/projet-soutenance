@@ -54,7 +54,7 @@
                         <table class="table table-borderless mb-0">
                             <tbody>
                                 <tr>
-                                    <th class="ps-0" scope="row">Nom complet :</th>
+                                    <th class="ps-0" scope="row">Nom et prénom complet :</th>
                                     <td class="text-muted">{{ Auth::user()->name }}</td>
                                 </tr>
                                 <tr>
