@@ -96,6 +96,16 @@
                     </li>
                     @endif
 
+                    @if (Auth::user()->estSuperAdmin())
+                    <li class="nav-item">
+                        <a class="nav-link menu-link {{ request()->routeIs('admin.droits.*') ? 'active' : '' }}"
+                        href="{{ route('admin.droits.index') }}">
+                            <i class="ri-shield-keyhole-line"></i>
+                            <span>Droits d'accès</span>
+                        </a>
+                    </li>
+                    @endif
+
                     {{-- ================================
                         FORMATEURS (CRUD, affectations, avis anonymes)
                     ================================= --}}
@@ -502,4 +512,4 @@
 @endif
 
 <!-- Vertical Overlay -->
-<div class="vertical-overlay"></div>
+<div class="vertical-overlay"></div>

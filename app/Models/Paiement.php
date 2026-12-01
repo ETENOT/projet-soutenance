@@ -17,8 +17,7 @@ class Paiement extends Model
      */
     public const MODES = [
         'direct' => 'Paiement direct (comptoir)',
-        'airtel_money' => 'Airtel Money',
-        'moov_money' => 'Moov Money',
+        'mobile_money' => 'Mobile Money',
     ];
 
     /**

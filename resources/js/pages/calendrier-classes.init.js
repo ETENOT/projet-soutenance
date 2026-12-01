@@ -15,11 +15,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Couleur d'une classe selon son état (jaune-orangé = à venir, vert = en cours, rouge = ma classe).
+    // Couleur d'une classe : bleu = ma classe, jaune-orangé = à venir, vert = en cours, rouge = terminée.
     function couleurs(classNames) {
-        let couleur = '#e8590c';
-        let texte = '#ffffff';
+        let couleur = '#f59f00';
+        let texte = '#212529';
         if (classNames.indexOf('nv-cal-en-cours') !== -1) { couleur = '#0a8f7c'; texte = '#ffffff'; }
-        if (classNames.indexOf('nv-cal-inscrit') !== -1) { couleur = '#d8332b'; texte = '#ffffff'; }
+        if (classNames.indexOf('nv-cal-terminee') !== -1) { couleur = '#d8332b'; texte = '#ffffff'; }
+        if (classNames.indexOf('nv-cal-inscrit') !== -1) { couleur = '#1c7fc4'; texte = '#ffffff'; }
         return { backgroundColor: couleur, borderColor: couleur, textColor: texte };
     }
 

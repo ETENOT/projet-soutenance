@@ -275,6 +275,7 @@
                     'legende' => [
                         ['nv-cal-a-venir', 'À venir : inscriptions ouvertes'],
                         ['nv-cal-en-cours', 'En cours : inscriptions closes'],
+                        ['nv-cal-terminee', 'Terminée'],
                     ],
                     'aide' => 'Chaque barre marque le premier jour d\'une classe : le nom du cours, puis celui de la classe. Passez la souris dessus pour voir les dates et le lieu, ou cliquez pour ouvrir le cours et vous inscrire.',
                 ])

@@ -79,6 +79,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/inscriptions/{inscription}/paiement/payer', [App\Http\Controllers\PaiementController::class, 'payerInscription'])
         ->name('paiements.payer');
 
+    // « Payer le reste » d'un paiement partiel
+    Route::post('/inscriptions/{inscription}/paiement/reste', [App\Http\Controllers\PaiementController::class, 'payerReste'])
+        ->name('paiements.payer.reste');
+
     Route::get('statut-paiement', [App\Http\Controllers\CoursController::class, 'statutPaiement'])
         ->name('paiements.statut_paiement');
 
@@ -88,13 +92,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/paiements/{paiement}/recu/telecharger', [App\Http\Controllers\PaiementController::class, 'telechargerRecu'])
         ->name('paiements.recu.telecharger');
 
-    // Airtel Money : page d'attente (« validez sur votre téléphone ») et son statut, consulté en AJAX
-    Route::get('/paiements/airtel/{transaction}', [App\Http\Controllers\PaiementController::class, 'attenteAirtel'])
-        ->name('paiements.airtel.attente');
+        Route::get('/paiements/mobile/{transaction}', [App\Http\Controllers\PaiementController::class, 'attente'])
+        ->name('paiements.attente');
 
-    Route::get('/paiements/airtel/{transaction}/statut', [App\Http\Controllers\PaiementController::class, 'statutAirtel'])
+    Route::get('/paiements/mobile/{transaction}/statut', [App\Http\Controllers\PaiementController::class, 'statut'])
         ->middleware('throttle:30,1')
-        ->name('paiements.airtel.statut');
+        ->name('paiements.attente.statut');
 
     // Première connexion d'un compte créé par l'admin : changement obligatoire du mot de passe par défaut.
     // Noms en « password.force.* » : le middleware ForcePasswordChange laisse passer ces routes.
@@ -105,12 +108,6 @@ Route::middleware('auth')->group(function () {
         ->name('password.force.update');
 });
 
-// Notification de rappel d'Airtel Money (opération terminée) : publique, appelée par les serveurs d'Airtel.
-// Exclue de la vérification CSRF (VerifyCsrfToken). Le statut est toujours revérifié auprès d'Airtel.
-Route::post('/paiements/airtel/rappel', [App\Http\Controllers\PaiementController::class, 'rappelAirtel'])
-    ->middleware('throttle:60,1')
-    ->name('paiements.airtel.rappel');
-
 // Paiement direct au comptoir — réservé à l'admin (paiement reçu ou paiement partiel)
 Route::post('/inscriptions/{inscription}/paiement/direct', [App\Http\Controllers\PaiementController::class, 'store'])
     ->middleware(['auth', 'role:admin', 'droit'])
@@ -118,7 +115,7 @@ Route::post('/inscriptions/{inscription}/paiement/direct', [App\Http\Controllers
 
 // Modifier la somme versée d'un paiement (partiel en général) — réservé à l'admin
 Route::put('/paiements/{paiement}/montant', [App\Http\Controllers\PaiementController::class, 'update'])
-    ->middleware(['auth', 'role:admin'])
+    ->middleware(['auth', 'role:admin', 'droit'])
     ->name('paiements.update');
 
 
@@ -315,6 +312,18 @@ Route::middleware(['auth', 'role:admin', 'droit'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+
+        // Droits d'accès : absents de config('droits.routes'), donc réservés au super-admin
+        Route::get('/droits', [App\Http\Controllers\AdminDroitController::class, 'index'])
+            ->name('droits.index');
+        Route::post('/droits', [App\Http\Controllers\AdminDroitController::class, 'store'])
+            ->name('droits.store');
+        Route::post('/droits/suppression-multiple', [App\Http\Controllers\AdminDroitController::class, 'destroyMultiple'])
+            ->name('droits.destroy-multiple');
+        Route::put('/droits/{user}', [App\Http\Controllers\AdminDroitController::class, 'update'])
+            ->name('droits.update');
+        Route::delete('/droits/{user}', [App\Http\Controllers\AdminDroitController::class, 'destroy'])
+            ->name('droits.destroy');
 
         Route::get('/categories', [App\Http\Controllers\CategorieController::class, 'index'])
             ->name('categories.index');
@@ -786,4 +795,4 @@ Route::middleware(['auth', 'role:admin', 'droit'])
 // DOIT rester la toute dernière route du fichier.
 
 Route::get('{any}', [App\Http\Controllers\HomeController::class, 'index'])
-    ->name('index');
+    ->name('index');

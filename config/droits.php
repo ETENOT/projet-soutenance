@@ -21,37 +21,9 @@ return [
 
     // Profils proposés quand le super-admin crée un compte administrateur.
     // (super_admin n'est pas proposé : il n'y en a qu'un, créé à l'installation.)
-    'profils' => [
-        'admin_centre' => [
-            'libelle' => 'Admin du centre',
-            'description' => 'Pilote le centre : gère tous les modules, sauf les comptes administrateurs.',
-            'droits' => [
-                'catalogue'    => 'gestion',
-                'classes'      => 'gestion',
-                'inscriptions' => 'gestion',
-                'formateurs'   => 'gestion',
-                'entreprises'  => 'gestion',
-                'quiz'         => 'gestion',
-                'attestations' => 'gestion',
-                'evaluations'  => 'lecture',
-                'utilisateurs' => 'gestion',   // comptes des stagiaires, entreprises, formateurs
-            ],
-        ],
-        'assistant' => [
-            'libelle' => 'Assistant(e)',
-            'description' => 'Support opérationnel : classes, inscriptions, paiements, attestations. Consulte les utilisateurs sans les modifier.',
-            'droits' => [
-                'catalogue'    => 'gestion',
-                'classes'      => 'gestion',
-                'inscriptions' => 'gestion',
-                'formateurs'   => 'gestion',
-                'entreprises'  => 'gestion',
-                'quiz'         => 'gestion',
-                'attestations' => 'gestion',
-                'evaluations'  => 'lecture',
-                'utilisateurs' => 'lecture',
-            ],
-        ],
+        'profils' => [
+        'admin_centre' => ['libelle' => 'Admin du centre'],
+        'assistant'    => ['libelle' => 'Assistant(e)'],
     ],
 
     // Le super-admin n'est pas dans la liste ci-dessus : il a tous les droits partout.
@@ -70,6 +42,13 @@ return [
         'utilisateurs' => 'Utilisateurs',
     ],
 
+    // Rangement des modules sur la page « Droits d'accès »
+    'groupes' => [
+        'Formation' => ['catalogue', 'classes', 'formateurs', 'quiz'],
+        'Suivi'     => ['inscriptions', 'evaluations', 'attestations'],
+        'Comptes'   => ['utilisateurs', 'entreprises'],
+    ],
+
     // Quel module protège quelle route (par nom de route). La PREMIÈRE ligne qui correspond gagne :
     // les motifs précis doivent donc rester AVANT les motifs larges (ex. cours.classes avant cours).
     // Une route admin absente de cette liste est réservée au super-admin (sécurité par défaut).
@@ -81,6 +60,7 @@ return [
         'admin.categories.*'    => 'catalogue',
         'admin.inscriptions.*'  => 'inscriptions',
         'paiements.store'       => 'inscriptions',
+        'paiements.update'      => 'inscriptions',
         'admin.formateurs.*'    => 'formateurs',
         'admin.entreprises.*'   => 'entreprises',
         'admin.questions.*'     => 'quiz',

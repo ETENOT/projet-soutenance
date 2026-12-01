@@ -32,6 +32,8 @@ class CreateUsersTable extends Migration
                 ->constrained('roles')
                 // Empêche la suppression d'un rôle s'il est encore utilisé par un utilisateur dans cette table.
                 ->restrictOnDelete();
+                // Droits propres à un administrateur (null = il suit son profil)
+            $table->json('droits')->nullable();
 
             // 1-1 : un particulier ne peut être rattaché qu'à un seul utilisateur
             $table->foreignId('particulier_id')

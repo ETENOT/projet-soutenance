@@ -58,6 +58,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $casts = [
         'email_verified_at' => 'datetime',
         'must_change_password' => 'boolean',   // ← ajouté
+        'droits' => 'array',   // absent de $fillable : seule la page des droits l'écrit
     ];
 
     // La table "utilisateurs" contient la colonne role_id (clé étrangère)
@@ -245,12 +246,14 @@ class User extends Authenticatable implements MustVerifyEmail
             return 'gestion';
         }
 
-        return config("droits.profils.{$profil}.droits.{$module}", 'aucun');
+        // Rien n'est accordé tant que le super-admin ne l'a pas choisi
+        return $this->droits[$module] ?? 'aucun';
     }
 
     public function profilsAttribuables(): array
     {
-        if ($this->estSuperAdmin() || ($this->profilAdmin() === 'admin_centre' && $this->peut('utilisateurs', 'gestion'))) {
+        // Seul le super-admin gère les comptes admin, pour que personne ne contourne ses droits
+        if ($this->estSuperAdmin()) {
             return ['admin_centre', 'assistant'];
         }
 

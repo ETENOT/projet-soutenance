@@ -10,7 +10,7 @@
 
     {{-- ===== Côté image (caché sur téléphone et tablette) ===== --}}
     <aside class="nv-auth-visuel">
-        <img src="{{ asset('images/accueil/accueil-banniere-960.jpg') }}" alt="" class="nv-auth-bg" decoding="async">
+        <img src="{{ asset('images/images projets/auth-batiment.jpg') }}" alt="" class="nv-auth-bg" decoding="async">
         <div class="nv-auth-voile"></div>
 
         <div class="nv-auth-visuel-contenu">

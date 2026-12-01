@@ -275,7 +275,7 @@
                 <thead>
                     <tr class="table-light">
                         <th class="col-coche"><input type="checkbox" id="toutSelectionner" class="form-check-input" aria-label="Tout sélectionner" @disabled(! $peutGerer)></th>
-                        <th>Nom</th>
+                        <th>Nom et prénom</th>
                         <th>E-mail</th>
                         <th class="col-badge">Rôle</th>
                         <th class="text-end col-actions-3">Actions</th>
@@ -390,53 +390,14 @@
         @endif
     </div>
 
-    {{-- ===== Droits de chaque profil d'administrateur (lecture seule) : se modifient dans config/droits.php ===== --}}
-    <div class="card border shadow-sm mt-3">
-        <div class="card-header bg-transparent">
-            <h6 class="mb-0">Droits des profils d'administrateur</h6>
-            <small class="text-muted">
-                {{ $acteur->profilsAttribuables() ? 'Vous choisissez le profil à la création ou à la modification d\'un compte administrateur.' : 'Seuls le super-administrateur et l\'admin du centre gèrent les comptes administrateurs.' }}
-            </small>
+        {{-- Les droits se règlent sur la page « Droits d'accès » (super-admin) --}}
+    @if ($acteur->estSuperAdmin())
+        <div class="mt-3">
+            <a href="{{ route('admin.droits.index') }}" class="btn btn-soft-primary">
+                <i class="ri-shield-keyhole-line align-bottom me-1"></i> Gérer les droits des administrateurs
+            </a>
         </div>
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead>
-                    <tr class="table-light">
-                        <th>Module</th>
-                        <th class="text-center">Super-admin</th>
-                        @foreach ($profils as $profil)
-                            <th class="text-center">{{ $profil['libelle'] }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($modulesDroits as $cleModule => $nomModule)
-                        <tr>
-                            <td>{{ $nomModule }}</td>
-                            <td class="text-center"><span class="badge {{ $niveauxDroits['gestion'][0] }}">{{ $niveauxDroits['gestion'][1] }}</span></td>
-                            @foreach ($profils as $profil)
-                                @php $niveau = $profil['droits'][$cleModule] ?? 'aucun'; @endphp
-                                <td class="text-center"><span class="badge {{ $niveauxDroits[$niveau][0] }}">{{ $niveauxDroits[$niveau][1] }}</span></td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                    <tr>
-                        <td>Comptes administrateurs</td>
-                        <td class="text-center"><span class="badge {{ $niveauxDroits['gestion'][0] }}">Gestion</span></td>
-                        @foreach ($profils as $cleProfil => $profil)
-                            <td class="text-center">
-                                @if ($cleProfil === 'admin_centre')
-                                    <span class="badge {{ $niveauxDroits['gestion'][0] }}" title="Il crée et gère les admin du centre et les assistants, jamais le super-admin">Gestion limitée</span>
-                                @else
-                                    <span class="badge {{ $niveauxDroits['aucun'][0] }}">—</span>
-                                @endif
-                            </td>
-                        @endforeach
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+    @endif
 
     {{-- Contenus cachés des fenêtres « Voir » (un par utilisateur, copiés par le script) --}}
     @foreach ($utilisateurs as $utilisateur)
@@ -570,7 +531,7 @@
 
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="champNom" class="form-label">Nom</label>
+                        <label for="champNom" class="form-label">Nom et prénom</label>
                         <input type="text" name="name" id="champNom" class="form-control" maxlength="255"
                                value="{{ old('name') }}" required>
                     </div>

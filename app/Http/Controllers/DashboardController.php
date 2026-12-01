@@ -217,7 +217,6 @@ class DashboardController extends Controller
             // Calendrier : ses classes à venir et en cours
             'evenementsCalendrier' => $mesClasses()
                 ->with('cours')
-                ->nonTerminees()
                 ->orderBy('date_debut')
                 ->get()
                 ->map(fn ($classe) => $classe->versEvenementCalendrier(route('classes.formateur.show', $classe)))

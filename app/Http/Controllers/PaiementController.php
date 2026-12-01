@@ -6,8 +6,6 @@ use App\Models\Classe;
 use App\Models\Inscription;
 use App\Models\Notification;
 use App\Models\Paiement;
-use App\Models\TransactionAirtel;
-use App\Services\AirtelMoneyService;
 use App\Services\PaiementService;
 use App\Notifications\InscriptionEnregistree;
 use App\Http\Controllers\Concerns\ChoixPaiementAdmin;
@@ -16,6 +14,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use App\Models\PvitTransaction;
+use App\Services\PvitPaymentService;
+use App\Services\PvitTransactionService;
+use Illuminate\Support\Str;
 
 class PaiementController extends Controller
 {
@@ -76,9 +78,14 @@ class PaiementController extends Controller
      * L'inscription est créée uniquement lorsque l'utilisateur
      * choisit réellement le paiement en espèces.
      */
-    public function especes(Classe $classe)
+        public function especes(Classe $classe)
     {
         $user = Auth::user();
+
+        // Classe réservée à une entreprise : refus avant toute création
+        if ($classe->estDeSession()) {
+            return back()->with('error', 'Cette classe est réservée à une entreprise.');
+        }
 
         $inscription = DB::transaction(function () use ($classe, $user) {
 
@@ -107,8 +114,6 @@ class PaiementController extends Controller
 
                 return false;
             }
-
-            if ($classe->estDeSession()) return back()->with('error', 'Cette classe est réservée à une entreprise.');
 
             // Création de l'inscription.
             $inscription = Inscription::create([
@@ -209,7 +214,7 @@ class PaiementController extends Controller
      * Il indique aussi son numéro Airtel Money : la demande de paiement arrive sur ce téléphone.
      *
      * Le choix est vérifié AVANT de créer l'inscription : une erreur ne laisse aucune inscription.
-     * Aucun Paiement local n'est créé avant la confirmation d'Airtel (voir AirtelMoneyService).
+     * Aucun Paiement local n'est créé avant la confirmation de PVit (voir PvitTransactionService).
      */
     public function payer(Request $request, Classe $classe)
     {
@@ -220,7 +225,7 @@ class PaiementController extends Controller
         $montant = $this->montantEnLigneDemande($request, (float) $service->montantPour($classe, $user));
 
         // Numéro Airtel Money à débiter (vérifié avant de créer l'inscription)
-        $numero = $this->numeroAirtelDemande($request);
+        $numero = $this->numeroMobileDemande($request);
 
         if ($classe->estDeSession()) {
             return back()->with('error', 'Cette classe est réservée à une entreprise.');
@@ -293,7 +298,7 @@ class PaiementController extends Controller
             $this->notifierNouvelleInscription($inscription);
         }
 
-        return $this->lancerAirtelMoney($inscription, $montant, $numero);
+        return $this->lancerPaiementMobile($inscription, $montant, $numero);
     }
 
     /**
@@ -313,11 +318,33 @@ class PaiementController extends Controller
             $request,
             (float) app(PaiementService::class)->montantDe($inscription)
         );
-        $numero = $this->numeroAirtelDemande($request);
+        $numero = $this->numeroMobileDemande($request);
 
         $inscription->load('classe.cours');
 
-        return $this->lancerAirtelMoney($inscription, $montant, $numero);
+        return $this->lancerPaiementMobile($inscription, $montant, $numero);
+    }
+
+    /**
+     * « Payer le reste » : la totalité du reste à payer, en une seule fois.
+     * La somme est calculée ici, le client ne peut pas la modifier.
+     */
+    public function payerReste(Request $request, Inscription $inscription)
+    {
+        abort_unless($inscription->user_id === Auth::id(), 403);
+
+        $paiement = $inscription->paiement()->first();
+
+        if (! $paiement?->estPartiel()) {
+            return redirect()->route('paiements.statut_paiement')
+                ->with('error', 'Il n\'y a rien à payer pour cette inscription.');
+        }
+
+        $numero = $this->numeroMobileDemande($request);
+
+        $inscription->load('classe.cours');
+
+        return $this->lancerPaiementMobile($inscription, (float) $paiement->reste_a_payer, $numero);
     }
 
     /**
@@ -364,81 +391,120 @@ class PaiementController extends Controller
         return $montant;
     }
 
-    /**
-     * Numéro Airtel Money saisi par le particulier, ramené sur 8 chiffres (ex. 74123456).
-     */
-    private function numeroAirtelDemande(Request $request): string
+    // Numéro Mobile Money saisi, au format local (074123456)
+    private function numeroMobileDemande(Request $request): string
     {
         $request->validate([
-            'numero_airtel' => ['required', 'string', 'max:20'],
+            'numero_mobile' => ['required', 'string', 'max:20'],
+            'operateur' => ['nullable', 'in:AIRTEL_MONEY,MOOV_MONEY'],
         ], [
-            'numero_airtel.required' => 'Indiquez votre numéro Airtel Money.',
+            'numero_mobile.required' => 'Indiquez votre numéro Mobile Money.',
+            'operateur.in' => 'Choisissez Airtel Money ou Moov Money.',
         ]);
 
-        $numero = app(AirtelMoneyService::class)->normaliserNumero($request->input('numero_airtel'));
+        $pvit = app(PvitPaymentService::class);
+        $numero = $pvit->normaliserNumero($request->input('numero_mobile'));
 
         if (! $numero) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'numero_airtel' => 'Ce numéro n\'est pas un numéro Airtel Money valide : il doit commencer par 074 ou 077 (ex. 074 12 34 56).',
+                'numero_mobile' => 'Numéro non pris en charge : saisissez un numéro Airtel (074, 076, 077) ou Moov (060, 062, 065, 066).',
+            ]);
+        }
+
+        // Le numéro doit correspondre à la tuile choisie
+        $operateur = $request->input('operateur');
+
+        if ($operateur && $operateur !== $pvit->operateurDuNumero($numero)) {
+            $nom = $operateur === 'MOOV_MONEY' ? 'Moov Money' : 'Airtel Money';
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'numero_mobile' => "Ce numéro n'est pas un numéro $nom.",
             ]);
         }
 
         return $numero;
     }
 
-    /**
-     * Envoie la demande de paiement à Airtel Money, puis affiche la page d'attente :
-     * le particulier valide le paiement sur son téléphone avec son code PIN.
-     */
-    private function lancerAirtelMoney(Inscription $inscription, float $montant, string $numero)
+    // Envoie la demande à PVit puis affiche la page d'attente
+    private function lancerPaiementMobile(Inscription $inscription, float $montant, string $numero)
     {
-        $airtel = app(AirtelMoneyService::class);
+        $pvit = app(PvitPaymentService::class);
 
-        if (! $airtel->estConfigure()) {
+        if (! $pvit->estConfigure()) {
             return redirect()->route('paiements.statut_paiement')->with(
                 'error',
-                'Le paiement Airtel Money n\'est pas encore configuré. Votre inscription est enregistrée : '
+                'Le paiement en ligne n\'est pas encore configuré. Votre inscription est enregistrée : '
                 . 'vous pouvez la régler auprès de l\'administration.'
             );
         }
 
-        try {
-            $transaction = $airtel->demanderPaiement($inscription, $montant, $numero);
-        } catch (RuntimeException $e) {
-            // Inscription conservée : le particulier pourra réessayer depuis « Statut de mes paiements »
-            return redirect()->route('paiements.statut_paiement')->with('error', $e->getMessage());
+        // Demande récente encore en cours : on y renvoie (évite un double débit)
+        if ($enCours = $this->demandeEnCours($inscription)) {
+            return redirect()->route('paiements.attente', $enCours);
         }
 
-        return redirect()->route('paiements.airtel.attente', $transaction);
+        // Le franc CFA n'a pas de centimes
+        $montant = (int) round($montant);
+
+        // Test local : petit montant envoyé à PVit, vrai montant enregistré
+        $montantEnvoye = app()->environment('local') && (int) config('pvit.test_amount') > 0
+            ? (int) config('pvit.test_amount')
+            : $montant;
+
+        try {
+            $transaction = $pvit->createPayment(
+                $montantEnvoye,
+                $numero,
+                $pvit->operateurDuNumero($numero),
+                'Inscr ' . $inscription->id,   // 15 caractères maximum
+                trim(substr(preg_replace('/[^A-Za-z0-9 ]+/', ' ', Str::ascii($inscription->classe->cours->titre)), 0, 15)) ?: 'Formation',
+                $inscription,
+                $montant
+            );
+        } catch (RuntimeException $e) {
+            report($e);
+
+            // Réponse incertaine : la demande est peut-être partie
+            if ($enCours = $this->demandeEnCours($inscription)) {
+                return redirect()->route('paiements.attente', $enCours);
+            }
+
+            return redirect()->route('paiements.statut_paiement')->with(
+                'error',
+                'La demande de paiement n\'a pas pu être envoyée. Vérifiez votre numéro puis réessayez.'
+            );
+        }
+
+        return redirect()->route('paiements.attente', $transaction);
     }
 
-    /**
-     * Page d'attente : « Validez le paiement sur votre téléphone ».
-     * Elle interroge paiements.airtel.statut toutes les 5 secondes.
-     */
-    public function attenteAirtel(TransactionAirtel $transaction)
+    private function demandeEnCours(Inscription $inscription): ?PvitTransaction
     {
+        return PvitTransaction::where('inscription_id', $inscription->id)
+            ->where('status', PvitTransaction::PENDING)
+            ->where('created_at', '>=', now()->subMinutes(3))
+            ->latest('id')
+            ->first();
+    }
+
+    public function attente(PvitTransaction $transaction)
+    {
+        $this->autoriserTransaction($transaction);
         $transaction->load('inscription.classe.cours');
-        abort_unless($transaction->inscription->user_id === Auth::id(), 403);
 
-        return view('paiements.airtel-attente', ['transaction' => $transaction]);
+        return view('paiements.attente', ['transaction' => $transaction]);
     }
 
-    /**
-     * Statut de la demande (appelé en AJAX par la page d'attente).
-     * Consulte Airtel tant que la demande est en attente.
-     */
-    public function statutAirtel(TransactionAirtel $transaction)
+    // Appelé en AJAX par la page d'attente
+    public function statut(PvitTransaction $transaction)
     {
-        $transaction->load('inscription');
-        abort_unless($transaction->inscription->user_id === Auth::id(), 403);
+        $this->autoriserTransaction($transaction);
 
-        $transaction = app(AirtelMoneyService::class)->verifier($transaction);
+        $transaction = app(PvitTransactionService::class)->synchroniser($transaction);
 
-        if ($transaction->statut === TransactionAirtel::REUSSIE) {
+        if ($transaction->status === PvitTransaction::SUCCESS) {
             $paiement = $transaction->inscription->paiement()->first();
 
-            // Message affiché sur la page suivante
             session()->flash('success', $paiement?->estPartiel()
                 ? 'Paiement partiel confirmé : vous avez accès au cours. Reste à payer : '
                     . number_format($paiement->reste_a_payer, 0, ',', ' ') . ' fcfa.'
@@ -446,12 +512,11 @@ class PaiementController extends Controller
 
             return response()->json([
                 'statut' => 'reussie',
-                // Paiement partiel : on montre directement le reste à payer
                 'redirection' => $paiement?->estPartiel() ? route('paiements.statut_paiement') : route('cours.mes'),
             ]);
         }
 
-        if ($transaction->statut === TransactionAirtel::ECHOUEE) {
+        if ($transaction->status === PvitTransaction::FAILED) {
             return response()->json([
                 'statut' => 'echouee',
                 'message' => 'Le paiement a été refusé ou annulé. Votre inscription reste enregistrée : '
@@ -462,26 +527,9 @@ class PaiementController extends Controller
         return response()->json(['statut' => 'en_attente']);
     }
 
-    /**
-     * Notification de rappel envoyée par Airtel quand une opération se termine
-     * (adresse à déclarer dans le portail développeur Airtel).
-     * Le contenu reçu n'est PAS cru sur parole : on redemande le statut à Airtel.
-     * Route publique, sans jeton CSRF (exception dans VerifyCsrfToken).
-     */
-    public function rappelAirtel(Request $request)
+    private function autoriserTransaction(PvitTransaction $transaction): void
     {
-        $reference = $request->input('transaction.id');
-
-        if (is_string($reference) && $reference !== '') {
-            $transaction = TransactionAirtel::where('reference', $reference)->first();
-
-            if ($transaction) {
-                app(AirtelMoneyService::class)->verifier($transaction);
-            }
-        }
-
-        // Toujours 200 : Airtel n'a pas à renvoyer la notification
-        return response()->json(['recu' => true]);
+        abort_unless($transaction->inscription?->user_id === Auth::id(), 403);
     }
 
     /**

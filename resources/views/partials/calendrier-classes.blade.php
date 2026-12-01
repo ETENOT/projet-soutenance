@@ -8,8 +8,11 @@
 --}}
 
 <style>
-    .nv-cal-a-venir { --fc-event-bg-color: #e8590c; --fc-event-border-color: #e8590c; --fc-bg-event-color: #e8590c; }
+    .nv-cal-a-venir { --fc-event-bg-color: #f59f00; --fc-event-border-color: #f59f00; --fc-bg-event-color: #f59f00; }
     .nv-cal-en-cours { --fc-event-bg-color: #0a8f7c; --fc-event-border-color: #0a8f7c; --fc-bg-event-color: #0a8f7c; }
+    .nv-cal-terminee { --fc-event-bg-color: #d8332b; --fc-event-border-color: #d8332b; --fc-bg-event-color: #d8332b; }
+    /* En dernier : « Mes classes » reste bleu quel que soit l'état */
+    .nv-cal-inscrit { --fc-event-bg-color: #1c7fc4; --fc-event-border-color: #1c7fc4; --fc-bg-event-color: #1c7fc4; }
 </style>
 
 <div class="card nv-calendrier mb-0">

@@ -173,7 +173,9 @@ class Classe extends Model
     // Il peut supprimer n'importe quel message.
     public function estModerateurForum(User $user): bool
     {
-        return $user->role?->nom === estAdmin() || $this->formateur_id === $user->id;
+        // estAdmin() est une méthode de User (super_admin, admin_centre, assistan):
+        // elle s'appelle sur $user, ce n'est pas une fonction globale
+        return $user->estAdmin() || $this->formateur_id === $user->id;
     }
 
         /**
@@ -185,8 +187,8 @@ class Classe extends Model
      */
     public function scopeForumsAccessiblesPar($query, User $user)
     {
-
-        if ($user === estAdmin()) {
+        // Administrateur (quel ue soit son profil)
+        if ($user->estAdmin()) {
             return $query;
         }
 
@@ -308,7 +310,7 @@ class Classe extends Model
    public function versEvenementCalendrier(?string $url = null, array $classesCss = []): array
    {
        $nomCours = $this->cours?->titre ?? 'Cours';
-       $couleur = $this->etat === 'en_cours' ? 'nv-cal-en-cours' : 'nv-cal-a-venir';
+       $couleur = 'nv-cal-' . str_replace('_', '-', $this->etat);   // a-venir, en-cours ou terminee
 
        return [
            'id' => $this->id,
@@ -329,18 +331,14 @@ class Classe extends Model
        ];
    }
 
-   // Évènements de toutes les classes à venir ou en cours (accueil et dashboards).
-   // $mesClassesIds : ids des classes de l'utilisateur, affichées avec la classe "nv-cal-inscrit".
-   // Les classes de session n'apparaissent PAS dans le calendrier public : seulement
-   // - dans celui de l'utilisateur inscrit ($mesClassesIds) ;
-   // - dans celui de l'entreprise propriétaire de la session ($entrepriseId) ;
-   // - partout si $toutes est vrai (administrateur).
-   // $urlDe (facultatif) : fonction qui donne, pour une classe, la page ouverte au clic
-   // (par défaut : la page publique du cours). L'administrateur l'utilise pour ouvrir « Gérer la classe ».
+      // Évènements de toutes les classes (à venir, en cours et terminées) : accueil et dashboards.
+   // $mesClassesIds : classes de l'utilisateur ; $entrepriseId : classes des sessions de l'entreprise
+   // (les deux sont affichées avec "nv-cal-inscrit").
+   // Les classes de session n'apparaissent pas dans le calendrier public. $toutes = administrateur.
+   // $urlDe (facultatif) : donne la page ouverte au clic (par défaut : la page du cours).
    public static function evenementsAVenir(array $mesClassesIds = [], ?int $entrepriseId = null, bool $toutes = false, ?\Closure $urlDe = null): Collection
    {
-       return static::with('cours')
-           ->nonTerminees()
+       return static::with('cours', 'session')
            ->when(! $toutes, function ($q) use ($mesClassesIds, $entrepriseId) {
                $q->where(function ($q) use ($mesClassesIds, $entrepriseId) {
                    $q->whereNull('session_id')
@@ -350,10 +348,15 @@ class Classe extends Model
            })
            ->orderBy('date_debut')
            ->get()
-           ->map(fn (Classe $classe) => $classe->versEvenementCalendrier(
-               $urlDe ? $urlDe($classe) : null,
-               in_array($classe->id, $mesClassesIds) ? ['nv-cal-inscrit'] : []
-           ))
+           ->map(function (Classe $classe) use ($mesClassesIds, $entrepriseId, $urlDe) {
+               $estAMoi = in_array($classe->id, $mesClassesIds)
+                   || ($entrepriseId && (int) $classe->session?->entreprise_id === $entrepriseId);
+
+               return $classe->versEvenementCalendrier(
+                   $urlDe ? $urlDe($classe) : null,
+                   $estAMoi ? ['nv-cal-inscrit'] : []
+               );
+           })
            ->values();
    }
 

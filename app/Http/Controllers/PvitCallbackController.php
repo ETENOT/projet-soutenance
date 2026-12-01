@@ -3,89 +3,48 @@
 namespace App\Http\Controllers;
 
 use App\Models\PvitTransaction;
+use App\Services\PvitTransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
+// Notification PVit : non signée, donc on redemande toujours le statut à PVit
 class PvitCallbackController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, PvitTransactionService $service): JsonResponse
     {
-        $payload = $request->json()->all();
+        $payload = $request->all();
         $transactionId = $payload['transactionId'] ?? null;
-        $merchantReferenceId = $payload['merchantReferenceId'] ?? null;
-        $status = $payload['status'] ?? null;
+        $reference = $payload['merchantReferenceId'] ?? null;
         $code = $payload['code'] ?? null;
+        $reference = is_string($reference) ? $reference : null;
 
-        $logReference = is_string($merchantReferenceId) ? $merchantReferenceId : null;
-        $logStatus = is_string($status) ? $status : null;
+        Log::info('PVit callback received.', ['reference' => $reference]);
 
-        Log::info('PVit callback received.', [
-            'reference' => $logReference,
-            'status' => $logStatus,
-        ]);
+        $transaction = $reference
+            ? PvitTransaction::where('reference', $reference)->first()
+            : null;
 
-        // TODO: Restrict requests to PVit's official IP addresses once PVit provides the list.
-        // TODO: Confirm with PVit whether callback signature verification is available.
-
-        if (! is_string($merchantReferenceId) || $merchantReferenceId === '') {
-            Log::warning('PVit callback has no valid merchant reference.');
-
-            return $this->acknowledge($transactionId, $code);
-        }
-
-        $result = DB::transaction(function () use (
-            $merchantReferenceId,
-            $transactionId,
-            $status,
-            $payload
-        ): string {
-            $transaction = PvitTransaction::query()
-                ->where('reference', $merchantReferenceId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $transaction) {
-                return 'unknown';
-            }
-
-            if (in_array($transaction->status, [PvitTransaction::SUCCESS, PvitTransaction::FAILED], true)) {
-                return 'already_final';
-            }
-
-            if (! in_array($status, [PvitTransaction::SUCCESS, PvitTransaction::FAILED], true)) {
-                return 'unsupported_status';
-            }
-
+        if (! $transaction) {
+            Log::warning('PVit callback references an unknown transaction.', ['reference' => $reference]);
+        } elseif ($transaction->status === PvitTransaction::PENDING) {
             $transaction->update([
-                'status' => $status,
-                'pvit_transaction_id' => is_string($transactionId) || is_int($transactionId)
+                'pvit_transaction_id' => is_scalar($transactionId)
                     ? (string) $transactionId
-                    : null,
+                    : $transaction->pvit_transaction_id,
                 'callback_payload' => $payload,
                 'callback_received_at' => now(),
             ]);
 
-            return 'updated';
-        });
-
-        if ($result === 'unknown') {
-            Log::warning('PVit callback references an unknown transaction.', [
-                'reference' => $logReference,
-            ]);
-        } elseif ($result === 'unsupported_status') {
-            Log::warning('PVit callback has an unsupported status.', [
-                'reference' => $logReference,
-                'status' => $logStatus,
-            ]);
+            try {
+                $service->synchroniser($transaction);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
-        return $this->acknowledge($transactionId, $code);
-    }
-
-    private function acknowledge(mixed $transactionId, mixed $code): JsonResponse
-    {
+        // Accusé attendu par PVit : le transactionId et le code reçus
         return response()->json([
             'transactionId' => $transactionId,
             'responseCode' => $code,

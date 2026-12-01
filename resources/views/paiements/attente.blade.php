@@ -1,14 +1,14 @@
 @extends('layouts.master')
 
 @section('title')
-    Paiement Airtel Money
+    Paiement Mobile Money
 @endsection
 
 {{--
-    Page d'attente après la demande de paiement Airtel Money.
+    Page d'attente après la demande de paiement Mobile Money.
     Le particulier valide le paiement sur son téléphone (code PIN) ; pendant ce temps,
-    la page demande le statut au serveur toutes les 5 secondes (route paiements.airtel.statut),
-    qui lui-même interroge Airtel. Variable : $transaction (TransactionAirtel).
+    la page demande le statut au serveur toutes les 5 secondes (route paiements.attente.statut),
+        qui lui-même interroge PVit. Variable : $transaction (PvitTransaction).
 --}}
 
 @section('content')
@@ -17,7 +17,7 @@
             Cours
         @endslot
         @slot('title')
-            Paiement Airtel Money
+            Paiement Mobile Money
         @endslot
     @endcomponent
 
@@ -34,10 +34,10 @@
                         <h4 class="mb-2">Validez le paiement sur votre téléphone</h4>
                         <p class="text-muted mb-3">
                             Une demande de paiement de
-                            <strong>{{ number_format($transaction->montant, 0, ',', ' ') }} fcfa</strong>
-                            {{-- msisdn = 8 chiffres (74123456) -> affiché au format local 074 12 34 56 --}}
-                            a été envoyée au <strong>{{ preg_replace('/^(\d{2})(\d{2})(\d{2})(\d{2})$/', '0$1 $2 $3 $4', $transaction->msisdn) }}</strong>.<br>
-                            Saisissez votre code PIN Airtel Money pour confirmer.
+                            <strong>{{ number_format($transaction->payment_amount, 0, ',', ' ') }} fcfa</strong>
+                            {{--  (74123456) -> affiché au format local 074 12 34 56 --}}
+                            a été envoyée au <strong>{{ preg_replace('/^(\d{3})(\d{2})(\d{2})(\d{2})$/', '$1 $2 $3 $4', $transaction->customer_phone) }}</strong>.<br>
+                            Saisissez votre code PIN Mobile Money pour confirmer.
                         </p>
                         <p class="text-muted fs-13 mb-0">
                             Formation : {{ $transaction->inscription->classe->cours->titre }}
@@ -50,7 +50,7 @@
                             Pas encore de confirmation. Si vous n'avez rien reçu, vérifiez que votre téléphone est
                             allumé, puis réessayez depuis
                             <a href="{{ route('paiements.statut_paiement') }}">Statut de mes paiements</a>.
-                            Si vous avez déjà validé, patientez : le paiement sera pris en compte dès qu'Airtel le confirme.
+                            Si vous avez déjà validé, patientez : le paiement sera pris en compte dès qu'il sera confirmé.
                         </div>
                     </div>
 
@@ -79,7 +79,7 @@
 @section('script')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const urlStatut = @json(route('paiements.airtel.statut', $transaction));
+            const urlStatut = @json(route('paiements.attente.statut', $transaction));
             const INTERVALLE = 5000;          // une vérification toutes les 5 s
             const DELAI_MESSAGE = 120000;     // message d'aide après 2 min sans réponse
             const DUREE_MAX = 600000;         // on arrête de vérifier après 10 min

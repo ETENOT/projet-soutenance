@@ -52,7 +52,7 @@
                 'evenements' => $evenementsCalendrier,
                 'titre' => 'Calendrier des classes',
                 'simple' => true,
-                'legende' => [['nv-cal-a-venir', 'À venir'], ['nv-cal-en-cours', 'En cours']],
+                'legende' => [['nv-cal-inscrit', 'Mes classes'], ['nv-cal-a-venir', 'À venir'], ['nv-cal-en-cours', 'En cours'], ['nv-cal-terminee', 'Terminée']],
             ])
         </div>
     </div>

@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\PvitTransaction;
-use App\Services\PvitStatusService;
+use App\Services\PvitTransactionService;
 use Illuminate\Console\Command;
 
 class PvitReconcilePendingTransactions extends Command
@@ -12,7 +12,7 @@ class PvitReconcilePendingTransactions extends Command
 
     protected $description = 'Check PVit status for pending transactions older than three minutes.';
 
-    public function handle(PvitStatusService $statusService): int
+    public function handle(PvitTransactionService $service): int
     {
         $transactions = PvitTransaction::query()
             ->where('status', PvitTransaction::PENDING)
@@ -21,7 +21,7 @@ class PvitReconcilePendingTransactions extends Command
             ->get();
 
         foreach ($transactions as $transaction) {
-            $statusService->checkStatus($transaction);
+            $service->synchroniser($transaction);
         }
 
         $this->info($transactions->count() . ' pending PVit transaction(s) checked.');
