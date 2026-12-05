@@ -41,7 +41,7 @@
                     · {{ $nbJoursComptes }} jour(s) comptabilisé(s)
                 </div>
                 <div class="text-muted small">
-                    <i class="ri-lock-line text-danger me-1"></i>Classe fermée le {{ $classe->fermee_le->format('d/m/Y') }}
+                    <i class="ri-lock-line text-danger me-1"></i>Classe fermée le {{ $classe->fermee_le->heureLocale()->format('d/m/Y') }}
                     @if ($classe->formateur) · <i class="ri-user-star-line text-danger mx-1"></i>{{ $classe->formateur->name }} @endif
                 </div>
             </div>

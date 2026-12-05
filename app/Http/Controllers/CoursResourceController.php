@@ -16,7 +16,7 @@ class CoursResourceController extends Controller
     /**
      * Extensions des documents acceptés.
      */
-    private const EXTENSIONS_DOCUMENTS = [
+    public const EXTENSIONS_DOCUMENTS = [   // public : aussi utilisée par les pages (contrôle avant l'envoi)
         'pdf',
         'doc',
         'docx',
@@ -32,7 +32,7 @@ class CoursResourceController extends Controller
     /**
      * Extensions des vidéos acceptées.
      */
-    private const EXTENSIONS_VIDEOS = [
+    public const EXTENSIONS_VIDEOS = [
         'mp4',
         'webm',
         'ogg',
@@ -81,6 +81,12 @@ class CoursResourceController extends Controller
                 'url',
                 'max:2048',
             ],
+        ], [
+            'fichier.required_if' => 'Choisissez le document à déposer.',
+            'fichier.max' => 'Le fichier ne doit pas dépasser 500 Mo.',
+            'url.required_if' => "Indiquez l'adresse (URL) du lien.",
+            'url.url' => "L'adresse doit être une URL valide (https://…).",
+            'video_source.required_if' => 'Choisissez la source de la vidéo.',
         ]);
 
         /*
@@ -97,11 +103,8 @@ class CoursResourceController extends Controller
                 $fichier->getClientOriginalExtension()
             );
 
-            abort_unless(
-                in_array($extension, self::EXTENSIONS_DOCUMENTS),
-                422,
-                'Ce type de fichier n’est pas accepté comme document.'
-            );
+            // Extension refusée : retour au formulaire avec le message (affiché en pop-up), plus de page d'erreur 422
+            $this->verifierExtension($extension, self::EXTENSIONS_DOCUMENTS, 'document');
 
             // Les fichiers restent privés et ne sont servis qu'après vérification des droits.
             $chemin = $this->stockerFichier($fichier, $cours, $data['titre'], $extension);
@@ -143,6 +146,9 @@ class CoursResourceController extends Controller
                         'file',
                         'max:512000',
                     ],
+                ], [
+                    'fichier.required' => 'Choisissez le fichier vidéo à importer.',
+                    'fichier.max' => 'La vidéo ne doit pas dépasser 500 Mo.',
                 ]);
 
                 $fichier = $request->file('fichier');
@@ -151,11 +157,7 @@ class CoursResourceController extends Controller
                     $fichier->getClientOriginalExtension()
                 );
 
-                abort_unless(
-                    in_array($extension, self::EXTENSIONS_VIDEOS),
-                    422,
-                    'Ce fichier n’est pas une vidéo compatible.'
-                );
+                $this->verifierExtension($extension, self::EXTENSIONS_VIDEOS, 'vidéo');
 
                 $chemin = $this->stockerFichier($fichier, $cours, $data['titre'], $extension);
 
@@ -234,6 +236,24 @@ class CoursResourceController extends Controller
             422,
             'Type de ressource invalide.'
         );
+    }
+
+    /**
+     * Extension non prise en compte : erreur de validation sur « fichier » (retour au formulaire,
+     * message en pop-up) au lieu d'une page d'erreur 422.
+     */
+    private function verifierExtension(string $extension, array $acceptees, string $genre): void
+    {
+        if (in_array($extension, $acceptees, true)) {
+            return;
+        }
+
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'fichier' => ($extension !== ''
+                    ? "L'extension « .{$extension} » n'est pas prise en compte pour un(e) {$genre}."
+                    : "Ce fichier n'a pas d'extension : il n'est pas pris en compte.")
+                . ' Extensions acceptées : .' . implode(', .', $acceptees) . '.',
+        ]);
     }
 
     /**

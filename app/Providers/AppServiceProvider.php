@@ -34,6 +34,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
+        // $date->heureLocale() : la même date, convertie dans le fuseau horaire de la personne qui
+        // consulte la page (les dates sont enregistrées en UTC). À utiliser pour TOUT affichage d'une
+        // heure (created_at, fermee_le…). Les dates « jour seul » (date_debut, date_inscription…) n'en ont pas besoin.
+        $heureLocale = function (?string $fuseau = null) {
+            /** @var \Carbon\CarbonInterface $this */
+            return $this->copy()->setTimezone($fuseau ?? \App\Support\Fuseau::courant());
+        };
+        \Carbon\Carbon::macro('heureLocale', $heureLocale);
+        \Carbon\CarbonImmutable::macro('heureLocale', $heureLocale);
+
         // Pagination au format Bootstrap 5 (Velzon n'utilise pas Tailwind)
         Paginator::useBootstrapFive();
 

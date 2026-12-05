@@ -57,9 +57,10 @@ class Cours extends Model
     }
 
     // Prix À PAYER pour ce tarif : prix du catalogue moins la promotion en cours (arrondi au franc)
-    public function prixAvecPromo(string $tarif = 'particulier'): float
+    // $pourcentage : promotion figée sur une inscription (null = promotion en cours aujourd'hui)
+    public function prixAvecPromo(string $tarif = 'particulier', ?int $pourcentage = null): float
     {
-        return Tarification::appliquer($this->prixCatalogue($tarif), $this->promoPourcentage());
+        return Tarification::appliquer($this->prixCatalogue($tarif), $pourcentage ?? $this->promoPourcentage());
     }
 
     // Un Cours a plusieurs Classes (sessions)

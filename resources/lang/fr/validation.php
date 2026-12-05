@@ -24,7 +24,13 @@ return [
     'digits' => 'Le champ :attribute doit comporter :digits chiffres.',
     'email' => 'Le champ :attribute doit être une adresse e-mail valide.',
     'exists' => 'La valeur sélectionnée pour :attribute est invalide.',
-    'image' => 'Le champ :attribute doit être une image.',
+    // Dépôts de fichiers : messages affichés en pop-up (notification rouge) par le layout
+    'file' => 'Le champ :attribute doit être un fichier.',
+    'uploaded' => "Envoi impossible (:attribute) : le fichier est probablement trop volumineux pour le serveur.",
+    'extensions' => "L'extension de ce fichier n'est pas prise en compte (:attribute). Extensions acceptées : :values.",
+    'mimes' => "Ce type de fichier n'est pas pris en compte (:attribute). Formats acceptés : :values.",
+    'mimetypes' => "Ce type de fichier n'est pas pris en compte (:attribute). Formats acceptés : :values.",
+    'image' => 'Le fichier :attribute doit être une image (JPG, PNG, WebP ou GIF).',
     'in' => 'La valeur sélectionnée pour :attribute est invalide.',
     'integer' => 'Le champ :attribute doit être un entier.',
     'ip' => 'Le champ :attribute doit être une adresse IP valide.',
@@ -63,6 +69,12 @@ return [
         'email' => 'adresse e-mail',
         'password' => 'mot de passe',
         'password_confirmation' => 'confirmation du mot de passe',
+        // Champs de dépôt de fichiers
+        'fichier' => 'fichier',
+        'photo' => 'photo ou vidéo',
+        'image' => 'image',
+        'avatar' => 'photo de profil',
+        'lieu_image' => 'photo du lieu',
     ],
 
 ];

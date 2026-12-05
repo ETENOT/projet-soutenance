@@ -1,6 +1,6 @@
 {{--
-    Choix du PARTICULIER avant la demande Airtel Money (à inclure dans le <form> de paiement en ligne) :
-      - « Payer totalement »    -> type_paiement = total : Airtel Money demande le prix complet ;
+    Choix du PARTICULIER avant la demande Mobile Money (PVit) (à inclure dans le <form> de paiement en ligne) :
+      - « Payer totalement »    -> type_paiement = total : PVit demande le prix complet ;
       - « Payer partiellement » -> type_paiement = partiel + montant_partiel : au moins la moitié du prix.
         Une somme trop basse est refusée par le serveur avec le message
         « Vous devez payer au moins la moitié de la formation ».

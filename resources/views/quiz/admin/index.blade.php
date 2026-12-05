@@ -217,8 +217,9 @@
                                        class="form-check-input case-quiz" aria-label="Sélectionner la tentative {{ $quiz->id }}">
                             </td>
                             <td class="text-nowrap">
-                                {{ \Carbon\Carbon::parse($quiz->date)->format('d/m/Y') }}
-                                <small class="text-muted">{{ substr($quiz->heure_debut, 0, 5) }}</small>
+                                {{-- Date et heure du début, dans le fuseau horaire de l'admin qui consulte --}}
+                                {{ $quiz->debutLocal()->format('d/m/Y') }}
+                                <small class="text-muted">{{ $quiz->debutLocal()->format('H:i') }}</small>
                             </td>
                             <td class="fw-semibold">
                                 {{ $nomParticipant }}
@@ -290,7 +291,7 @@
         @php $resultat = $quiz->resultats->first(); @endphp
         <template id="detail-{{ $quiz->id }}">
             <p class="text-muted mb-3">
-                {{ \Carbon\Carbon::parse($quiz->date)->format('d/m/Y') }} à {{ substr($quiz->heure_debut, 0, 5) }}
+                {{ $quiz->debutLocal()->format('d/m/Y \à H:i') }}
                 —
                 @if ($quiz->user)
                     {{ $quiz->user->name }} ({{ $quiz->user->email }})

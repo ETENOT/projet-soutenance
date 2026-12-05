@@ -217,7 +217,7 @@
                                     <span class="text-muted">0</span>
                                 @endif
                             </td>
-                            <td>{{ $entreprise->created_at?->format('d/m/Y') }}</td>
+                            <td>{{ $entreprise->created_at?->heureLocale()->format('d/m/Y') }}</td>
                             <td class="text-end entreprise-actions">
                                 <div class="d-flex justify-content-end gap-1">
                                     {{-- Voir : fiche de l'entreprise (modèle caché #detail-ID copié dans la fenêtre) --}}
@@ -300,7 +300,7 @@
                 <dd class="col-sm-8">{{ $entreprise->contact_principal }}</dd>
 
                 <dt class="col-sm-4 text-muted fw-normal">Créée le</dt>
-                <dd class="col-sm-8">{{ $entreprise->created_at?->format('d/m/Y') }}</dd>
+                <dd class="col-sm-8">{{ $entreprise->created_at?->heureLocale()->format('d/m/Y') }}</dd>
 
                 <dt class="col-sm-4 text-muted fw-normal">Membres</dt>
                 <dd class="col-sm-8 mb-0">{{ $entreprise->membres_count }}</dd>

@@ -79,7 +79,7 @@
                                 <div class="text-muted small">
                                     {{ $unAvis->classe->cours->titre }} · {{ $unAvis->classe->nom }}
                                 </div>
-                                <small class="text-muted text-nowrap">{{ $unAvis->created_at->format('d/m/Y') }}</small>
+                                <small class="text-muted text-nowrap">{{ $unAvis->created_at->heureLocale()->format('d/m/Y') }}</small>
                             </div>
 
                             @include('evaluations.partials.lignes-notes', [

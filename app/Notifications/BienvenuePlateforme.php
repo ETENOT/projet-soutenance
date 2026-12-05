@@ -58,7 +58,7 @@ class BienvenuePlateforme extends Notification
                 // Raison sociale uniquement pour un compte entreprise.
                 'raisonSociale' => $estEntreprise ? $notifiable->entreprise?->raison_sociale : null,
                 // Date d'inscription (création du compte), formatée en français : 13/10/2026 à 14:05.
-                'dateInscription' => $notifiable->created_at?->format('d/m/Y à H:i'),
+                'dateInscription' => $notifiable->created_at?->heureLocale(\App\Support\Fuseau::pour($notifiable))->format('d/m/Y à H:i'),
             ]);
     }
 }

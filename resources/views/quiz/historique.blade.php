@@ -42,10 +42,10 @@
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
                         <div class="fw-medium">
-                            Quiz du {{ \Carbon\Carbon::parse($resultat->quiz->date)->format('d/m/Y') }}
+                            Quiz du {{ $resultat->quiz->debutLocal()->format('d/m/Y') }}
                         </div>
                         <small class="text-muted">
-                            Terminé à {{ $resultat->created_at->format('H:i') }} — voir la correction
+                            Terminé à {{ $resultat->created_at->heureLocale()->format('H:i') }} — voir la correction
                         </small>
                     </div>
                     <span class="fs-5 fw-bold {{ $reussi ? 'text-success' : 'text-danger' }}">

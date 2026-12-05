@@ -12,6 +12,7 @@ class EncryptCookies extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Fuseau horaire du navigateur, posé en JavaScript (donc jamais chiffré) — voir App\Support\Fuseau
+        'fuseau',
     ];
 }

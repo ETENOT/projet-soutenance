@@ -180,6 +180,9 @@ class ForumController extends Controller
             'photo' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime', 'max:51200'],
             // On ne peut répondre qu'à un message de CE forum
             'parent_id' => ['nullable', 'integer', 'exists:messages_forum,id,classe_id,' . $classe->id],
+        ], [
+            'photo.mimetypes' => "Ce format n'est pas pris en compte : photos JPG, PNG ou WebP, vidéos MP4, WebM ou MOV.",
+            'photo.max' => 'Le fichier dépasse 50 Mo.',
         ]);
 
         // Une photo ne doit pas dépasser 8 Mo (seules les vidéos vont jusqu'à 50 Mo)
@@ -282,7 +285,7 @@ class ForumController extends Controller
                 'url' => route('forum.photo', [$classe, $m]),
                 'est_video' => $m->est_video,
                 'auteur' => $m->user->name,
-                'date' => $m->created_at->format('d/m/Y H:i'),
+                'date' => $m->created_at->heureLocale()->format('d/m/Y H:i'),
             ])->values(),
             'suivant' => $resteDesPhotos ? $photos->last()->id : null,
         ]);
@@ -330,7 +333,7 @@ class ForumController extends Controller
             // true = le fichier joint est une vidéo (la page affiche alors un lecteur au lieu d'une image)
             'est_video' => $m->est_video,
             // "14:32" aujourd'hui, "09/10 14:32" sinon
-            'date' => $m->created_at->isToday() ? $m->created_at->format('H:i') : $m->created_at->format('d/m H:i'),
+            'date' => $m->created_at->heureLocale()->isToday() ? $m->created_at->heureLocale()->format('H:i') : $m->created_at->heureLocale()->format('d/m H:i'),
             'peut_supprimer' => $m->user_id === $viewer->id || $classe->estModerateurForum($viewer),
             // Citation du message d'origine (NULL si pas une réponse ou si l'original a été supprimé)
             'parent' => $parent ? [

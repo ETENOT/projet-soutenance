@@ -20,6 +20,9 @@ return new class extends Migration
             $table->unsignedTinyInteger('remise_pourcentage')->nullable();
             $table->string('remise_motif', 150)->nullable(); 
 
+            // Promotion du cours figée au moment de l'inscription (NULL = aucune promotion)
+            $table->unsignedTinyInteger('promo_pourcentage')->nullable();
+
             // Renseignés UNIQUEMENT à la fermeture de la classe (voir ClasseClotureService) :
             // - taux_presence : pourcentage de séances où le stagiaire était présent
             // - attestation_eligible : false si taux_presence < 75 % (Classe::SEUIL_ATTESTATION)

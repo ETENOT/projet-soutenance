@@ -275,6 +275,36 @@ class QuizAttemptController extends Controller
         return redirect()->route('cours.show', $cours)->with('success', 'Le quiz a été annulé.');
     }
 
+    /**
+     * Bouton « Annuler quiz en cours » de la pop-up « quiz déjà en cours » (page du cours) :
+     * annule le quiz laissé en plan (dans un autre cours), puis lance directement le quiz de $cours.
+     * Seules les tentatives NON terminées de la personne elle-même sont supprimées.
+     */
+    public function remplacer(Request $request, Cours $cours)
+    {
+        $user  = $request->user();
+        $token = $request->session()->get('visiteur_token');
+
+        // tentativeEnCours() finalise au passage une tentative dont le temps est écoulé (elle n'est donc plus « en cours »)
+        while ($enCours = $this->finalisation->tentativeEnCours($user, null, $token)) {
+            if ((int) $enCours->cours_id === (int) $cours->id) {
+                break;   // le quiz en cours est déjà celui de ce cours : on le reprend simplement
+            }
+
+            // Garde-fou : jamais la tentative de quelqu'un d'autre, jamais une tentative terminée
+            abort_unless($this->estProprietaire($request, $enCours), 403);
+            if ($enCours->resultats()->exists()) {
+                break;
+            }
+
+            $enCours->delete();   // reponses_quiz part en cascade (clé étrangère)
+        }
+
+        // Le visiteur garde son e-mail : il enchaîne directement sur le nouveau quiz
+        return redirect()->route('quiz.tentative.show', $cours)
+            ->with('info', 'Le quiz en cours a été annulé.');
+    }
+
     public function historique(Request $request, Cours $cours)
     {
         $resultats = ResultatQuiz::where('user_id', $request->user()->id)

@@ -41,7 +41,7 @@
                         <dd class="col-sm-7">{{ $entreprise->contact_principal }}</dd>
 
                         <dt class="col-sm-5 text-muted fw-normal">Créée le</dt>
-                        <dd class="col-sm-7 mb-0">{{ $entreprise->created_at?->format('d/m/Y') }}</dd>
+                        <dd class="col-sm-7 mb-0">{{ $entreprise->created_at?->heureLocale()->format('d/m/Y') }}</dd>
                     </dl>
                 </div>
             </div>
@@ -155,7 +155,7 @@
                             <td class="fw-semibold" title="{{ $membre->name }}">{{ $membre->name }}</td>
                             <td class="text-muted" title="{{ $membre->email }}">{{ $membre->email }}</td>
                             <td title="{{ $membre->particulier?->telephone }}">{{ $membre->particulier?->telephone }}</td>
-                            <td>{{ $membre->created_at?->format('d/m/Y') }}</td>
+                            <td>{{ $membre->created_at?->heureLocale()->format('d/m/Y') }}</td>
                             <td class="text-end membre-actions">
                                 <div class="d-flex justify-content-end gap-1">
                                     <button type="button" class="btn btn-sm btn-soft-secondary" title="Modifier le membre"

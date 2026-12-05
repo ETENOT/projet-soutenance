@@ -45,7 +45,7 @@
                             <tr>
                                 <td class="fw-medium">{{ $quiz->user->name }}</td>
                                 <td>{{ $quiz->user->email }}</td>
-                                <td>{{ \Carbon\Carbon::parse($quiz->date)->format('d/m/Y') }}</td>
+                                <td>{{ $quiz->debutLocal()->format('d/m/Y') }}</td>
                                 <td class="text-center">
                                     <span class="badge bg-{{ $reussi ? 'success' : 'danger' }}-subtle text-{{ $reussi ? 'success' : 'danger' }}">
                                         {{ rtrim(rtrim(number_format($resultat->score, 2, ',', ''), '0'), ',') }} / {{ $quiz->bareme }}

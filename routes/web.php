@@ -70,7 +70,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/inscriptions/{inscription}/paiement', [App\Http\Controllers\PaiementController::class, 'create'])
         ->name('paiements.create');
 
-    // Paiement en ligne depuis « Choix du paiement » : crée l'inscription puis demande le paiement à Airtel Money
+    // Paiement en ligne depuis « Choix du paiement » : crée l'inscription puis demande le paiement Mobile Money via PVit
     // (payer totalement ou partiellement, au moins la moitié du prix)
     Route::post('/classes/{classe}/paiements/payer', [App\Http\Controllers\PaiementController::class, 'payer'])
         ->name('paiements.payer.classe');
@@ -202,6 +202,10 @@ Route::middleware('quiz.acces')->group(function () {
     // Annuler une tentative
     Route::post('/quiz/{quiz}/annuler', [App\Http\Controllers\QuizAttemptController::class, 'annuler'])
         ->name('quiz.tentative.annuler');
+
+    // Pop-up « quiz déjà en cours » : annule le quiz laissé en plan puis lance celui de {cours}
+    Route::post('/cours/{cours}/quiz/remplacer', [App\Http\Controllers\QuizAttemptController::class, 'remplacer'])
+        ->name('quiz.tentative.remplacer');
 });
 
 
@@ -496,6 +500,10 @@ Route::middleware(['auth', 'role:admin', 'droit'])
         Route::post('/inscriptions/suppression-multiple', [App\Http\Controllers\AdminInscriptionController::class, 'destroyMultiple'])
             ->name('inscriptions.destroy-multiple');
 
+        // Remise appliquée (ou retirée) sur les inscriptions cochées dans la liste
+        Route::post('/inscriptions/remise-multiple', [App\Http\Controllers\AdminInscriptionController::class, 'remiseMultiple'])
+            ->name('inscriptions.remise-multiple');
+
         Route::get('/inscriptions/{inscription}', [App\Http\Controllers\AdminInscriptionController::class, 'show'])
             ->name('inscriptions.show');
 
@@ -679,6 +687,10 @@ Route::middleware(['auth', 'role:admin', 'droit'])
                 // Actions groupées sur les inscrits cochés (retirer / enregistrer le paiement)
                 Route::post('/{classe}/inscrits/actions', [App\Http\Controllers\ClasseController::class, 'actionsInscrits'])
                     ->name('inscrits.actions');
+
+                // Modifier (ou retirer) la remise d'un inscrit de la classe
+                Route::put('/{classe}/inscriptions/{inscription}/remise', [App\Http\Controllers\ClasseController::class, 'modifierRemise'])
+                    ->name('inscrits.remise');
 
                 // Recherche en direct des utilisateurs qu'on peut encore inscrire dans la classe (JSON)
                 Route::get('/{classe}/candidats', [App\Http\Controllers\ClasseController::class, 'candidats'])

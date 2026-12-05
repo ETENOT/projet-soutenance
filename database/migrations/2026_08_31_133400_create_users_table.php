@@ -27,6 +27,10 @@ class CreateUsersTable extends Migration
             // l'utilisateur doit en choisir un nouveau à sa première connexion.
             // false (par défaut) = inscription normale, ou mot de passe déjà changé.
             $table->boolean('must_change_password')->default(false);
+
+            // Dernier fuseau horaire connu du navigateur (ex. « Africa/Libreville », « Europe/Paris ») :
+            // sert à afficher les heures dans les e-mails envoyés hors de la requête de l'utilisateur
+            $table->string('fuseau_horaire', 64)->nullable();
             $table->text('avatar')->nullable();
             $table->foreignId('role_id')
                 ->constrained('roles')

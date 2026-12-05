@@ -90,7 +90,8 @@
 
                         <div class="mb-3" id="blocFichier">
                             <label for="fichier" class="form-label">Fichier</label>
-                            <input type="file" name="fichier" id="fichier" class="form-control">
+                            <input type="file" name="fichier" id="fichier" class="form-control"
+                                   data-extensions="{{ implode(',', \App\Http\Controllers\CoursResourceController::EXTENSIONS_DOCUMENTS) }}">
                             <div class="form-text" id="aideFichier">PDF, Word, PowerPoint, Excel, JPG ou PNG</div>
                         </div>
 
@@ -118,6 +119,9 @@
             const blocFichier = document.getElementById('blocFichier');
             const blocUrl = document.getElementById('blocUrl');
             const aide = document.getElementById('aideFichier');
+            const fichier = document.getElementById('fichier');
+            const extensionsDocuments = @json(\App\Http\Controllers\CoursResourceController::EXTENSIONS_DOCUMENTS);
+            const extensionsVideos = @json(\App\Http\Controllers\CoursResourceController::EXTENSIONS_VIDEOS);
 
             function maj() {
                 const t = type.value;
@@ -130,6 +134,13 @@
                 aide.textContent = t === 'video'
                     ? 'MP4, WebM, OGG, MOV, AVI ou MKV'
                     : 'PDF, Word, PowerPoint, Excel, JPG ou PNG';
+
+                // Extensions acceptées selon le type (mêmes listes que CoursResourceController) ;
+                // un fichier déjà choisi qui ne convient plus au nouveau type est refusé (pop-up) et retiré
+                const extensions = t === 'video' ? extensionsVideos : extensionsDocuments;
+                fichier.dataset.extensions = extensions.join(',');
+                fichier.accept = extensions.map(e => '.' + e).join(',');
+                if (fichier.files.length && window.verifierFichier) window.verifierFichier(fichier);
             }
 
             type.addEventListener('change', maj);

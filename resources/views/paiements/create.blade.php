@@ -28,7 +28,23 @@
                             @include('partials.horaires-classe', ['classe' => $inscription->classe])
                         </span>
                     </div>
-                    <h3 class="text-primary mb-0">{{ number_format($montant, 0, ',', ' ') }} fcfa</h3>
+                    <div class="text-end">
+                        <h3 class="text-primary mb-0">{{ number_format($montant, 0, ',', ' ') }} fcfa</h3>
+
+                        {{-- Rappel des réductions incluses dans le prix ci-dessus :
+                             promotion figée à l'inscription, puis remise accordée par l'admin --}}
+                        @if ($inscription->promo_pourcentage)
+                            <small class="d-block text-danger fw-semibold">
+                                <i class="ri-price-tag-3-line me-1"></i>Promotion de {{ $inscription->promo_pourcentage }} % appliquée
+                            </small>
+                        @endif
+                        @if ($inscription->remise_pourcentage && ! $inscription->via_entreprise_id)
+                            <small class="d-block text-success fw-semibold"
+                                   @if ($inscription->remise_motif) title="{{ $inscription->remise_motif }}" @endif>
+                                <i class="ri-percent-line me-1"></i>Remise de {{ $inscription->remise_pourcentage }} % appliquée
+                            </small>
+                        @endif
+                    </div>
                 </div>
             </div>
 

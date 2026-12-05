@@ -30,7 +30,7 @@
                             {{ $classe->etat_libelle }}
                         </span>
                         @if ($classe->estFermee())
-                            <span class="badge bg-dark-subtle text-dark">Fermée le {{ $classe->fermee_le->format('d/m/Y H:i') }}</span>
+                            <span class="badge bg-dark-subtle text-dark">Fermée le {{ $classe->fermee_le->heureLocale()->format('d/m/Y H:i') }}</span>
                         @endif
                     </p>
                     <p class="mb-1"><strong>Dates :</strong> {{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</p>

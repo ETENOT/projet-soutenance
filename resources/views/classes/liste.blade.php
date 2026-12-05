@@ -585,7 +585,7 @@
                         <div class="col-12">
                             <span class="badge bg-primary-subtle text-primary">{{ $classe->etat_libelle }}</span>
                             @if ($classe->estFermee())
-                                <span class="small text-muted ms-1">Fermée le {{ $classe->fermee_le->format('d/m/Y') }}</span>
+                                <span class="small text-muted ms-1">Fermée le {{ $classe->fermee_le->heureLocale()->format('d/m/Y') }}</span>
                             @endif
                         </div>
                     </div>
@@ -817,8 +817,9 @@
 
                     <div class="mb-0">
                         <label for="champPhoto" class="form-label">Photo du lieu (facultatif)</label>
-                        <input type="file" name="lieu_image" id="champPhoto" accept="image/*" class="form-control">
-                        <div class="form-text">Taille maximale : 5 Mo.</div>
+                        <input type="file" name="lieu_image" id="champPhoto" accept=".jpg,.jpeg,.png,.webp,.gif"
+                               data-extensions="jpg,jpeg,png,webp,gif" data-taille-max-ko="5120" class="form-control">
+                        <div class="form-text">JPG, PNG, WebP ou GIF — taille maximale : 5 Mo.</div>
                     </div>
                 </div>
 

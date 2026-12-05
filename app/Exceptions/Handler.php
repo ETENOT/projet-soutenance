@@ -37,5 +37,21 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        // Envoi plus gros que la limite du serveur (php.ini : post_max_size) : Laravel n'a pas pu lire
+        // la requête (ni session ni jeton CSRF). On répond par un message clair en français :
+        // JSON pour les envois en JavaScript (forum), page simple avec un lien « Retour » sinon.
+        $this->renderable(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, $request) {
+            $max = \App\Support\LimitesEnvoi::maxKo();
+            $message = 'Le fichier envoyé est trop volumineux'
+                . ($max ? ' : la taille maximale acceptée par le serveur est de ' . \App\Support\LimitesEnvoi::lisible($max) : '')
+                . '.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 413);
+            }
+
+            return response()->view('errors.fichier-trop-volumineux', ['message' => $message], 413);
+        });
     }
 }

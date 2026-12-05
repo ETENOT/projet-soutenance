@@ -57,7 +57,8 @@
         @enderror
         <div class="form-text">
             @isset($prix)
-                Prix de la formation : <strong class="js-prix">{{ number_format($prix, 0, ',', ' ') }}</strong> fcfa.
+                {{-- js-ligne-prix : la page peut changer le prix affiché (remise) ou masquer la ligne (prix variable) --}}
+                <span class="js-ligne-prix">Prix de la formation : <strong class="js-prix">{{ number_format($prix, 0, ',', ' ') }}</strong> fcfa.</span>
             @endisset
             La somme doit être inférieure au prix. Vous pourrez la modifier ensuite pour chaque inscrit.
         </div>

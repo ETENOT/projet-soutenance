@@ -33,7 +33,7 @@
                     <hr>
                     <p class="mb-1"><strong>Stagiaire :</strong> {{ $evaluation->user?->name ?? 'Utilisateur supprimé' }}</p>
                     <p class="mb-1"><strong>Mail :</strong> {{ $evaluation->user?->email ?? '—' }}</p>
-                    <p class="mb-0"><strong>Reçue le :</strong> {{ $evaluation->created_at->format('d/m/Y à H:i') }}</p>
+                    <p class="mb-0"><strong>Reçue le :</strong> {{ $evaluation->created_at->heureLocale()->format('d/m/Y à H:i') }}</p>
                 </div>
             </div>
             <a href="{{ route('admin.evaluations.index', ['classe' => $evaluation->classe_id]) }}" class="btn btn-light w-100 mb-3">

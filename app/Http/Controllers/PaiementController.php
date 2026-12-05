@@ -206,12 +206,12 @@ class PaiementController extends Controller
     /**
      * Paiement en ligne depuis la page « Choix du paiement » (l'inscription n'existe pas encore).
      *
-     * Avant la demande Airtel Money, le particulier choisit :
+     * Avant la demande de paiement Mobile Money (PVit), le particulier choisit :
      *  - « Payer totalement »    : le montant demandé est le prix complet ;
      *  - « Payer partiellement » : il saisit la somme à payer, qui doit valoir AU MOINS la moitié
      *                               du prix (sinon erreur) ; son inscription sera « paiement partiel ».
      *
-     * Il indique aussi son numéro Airtel Money : la demande de paiement arrive sur ce téléphone.
+     * Il indique aussi son numéro Mobile Money (Airtel ou Moov) : la demande de paiement arrive sur ce téléphone.
      *
      * Le choix est vérifié AVANT de créer l'inscription : une erreur ne laisse aucune inscription.
      * Aucun Paiement local n'est créé avant la confirmation de PVit (voir PvitTransactionService).
@@ -224,7 +224,7 @@ class PaiementController extends Controller
         // Somme à demander (prix complet ou partiel), après vérification de la règle de la moitié
         $montant = $this->montantEnLigneDemande($request, (float) $service->montantPour($classe, $user));
 
-        // Numéro Airtel Money à débiter (vérifié avant de créer l'inscription)
+        // Numéro Mobile Money (Airtel ou Moov) à débiter (vérifié avant de créer l'inscription)
         $numero = $this->numeroMobileDemande($request);
 
         if ($classe->estDeSession()) {
@@ -349,7 +349,7 @@ class PaiementController extends Controller
 
     /**
      * Valide le choix « Payer totalement / Payer partiellement » du particulier et retourne
-     * la somme à demander à Airtel Money.
+     * la somme à demander via PVit (Airtel Money ou Moov Money).
      * Paiement partiel : au moins la moitié du prix, et pas plus que le prix.
      * Une somme égale au prix est simplement un paiement complet.
      */

@@ -115,7 +115,8 @@
 
                         <div class="d-flex align-items-end gap-2">
                             {{-- accept="image/*,video/*" : sur téléphone, propose aussi l'appareil photo / la caméra --}}
-                            <input type="file" id="champPhoto" accept="image/*,video/*" class="d-none">
+                            <input type="file" id="champPhoto" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                                   data-extensions="jpg,jpeg,png,webp,mp4,webm,mov" data-taille-max-ko="51200" class="d-none">
                             <button type="button" class="btn btn-soft-primary" id="boutonPhoto" title="Ajouter une photo ou une vidéo">
                                 <i class="ri-image-add-line fs-18"></i>
                             </button>
@@ -495,7 +496,11 @@
                         if (!r.ok) {
                             // Message d'erreur du serveur (validation, classe fermée, trop d'envois…)
                             const premiere = data.errors ? Object.values(data.errors)[0][0] : null;
-                            afficherErreur(premiere || data.message || 'Envoi impossible.');
+                            const message = premiere || data.message
+                                || (r.status === 413 ? 'Le fichier est trop volumineux pour le serveur.' : 'Envoi impossible.');
+                            afficherErreur(message);
+                            // Fichier refusé (format, taille) : aussi en pop-up, comme sur le reste du site
+                            if (photo && (data.errors?.photo || r.status === 413) && window.notifier) window.notifier(message, 'danger');
                             return;
                         }
 

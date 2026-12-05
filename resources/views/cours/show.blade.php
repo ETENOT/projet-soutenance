@@ -457,12 +457,6 @@
                         <i class="ri-question-line text-danger me-2"></i>Quiz du cours
                     </h5>
 
-                    @if(session('quiz_en_cours'))
-                        <a href="{{ session('quiz_en_cours')['url'] }}" class="alert alert-danger d-block text-decoration-none">
-                            Veuillez terminer ou annuler votre quiz en cours dans le cours "{{ session('quiz_en_cours')['cours'] }}"
-                        </a>
-                    @endif
-
                     @php $coursALeQuiz = $cours->questions()->exists(); @endphp
 
                     @if(!$coursALeQuiz)
@@ -502,9 +496,6 @@
                 </div>
             </div>
         </div>
-                </div>
-            </div>
-        </div>
 
         {{-- ---------- Avis ---------- --}}
         <div class="tab-pane fade" id="avis" role="tabpanel" aria-labelledby="avis-tab">
@@ -512,6 +503,46 @@
         </div>
     </div>
 </div>
+
+{{-- Pop-up « quiz déjà en cours » : affichée quand on essaie de lancer un quiz alors qu'un autre
+     n'est ni terminé ni annulé (QuizAttemptController). Le message est cliquable et mène au quiz laissé en plan. --}}
+@if (session('quiz_en_cours'))
+    <div class="modal fade" id="modalQuizEnCours" tabindex="-1" aria-labelledby="titreQuizEnCours" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title text-danger" id="titreQuizEnCours">
+                        <i class="ri-error-warning-line me-1"></i>Quiz déjà en cours
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    {{-- Message cliquable : redirige vers le quiz en cours --}}
+                    <a href="{{ session('quiz_en_cours')['url'] }}" class="alert alert-danger d-block text-decoration-none mb-0">
+                        Veuillez terminer ou annuler votre quiz en cours dans le cours
+                        « {{ session('quiz_en_cours')['cours'] }} »
+                    </a>
+                </div>
+                <div class="modal-footer border-0 pt-0 flex-wrap">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fermer</button>
+
+                    {{-- Annule le quiz laissé en plan, puis lance directement le quiz de CE cours --}}
+                    <form method="POST" action="{{ route('quiz.tentative.remplacer', $cours) }}" class="m-0"
+                          onsubmit="this.querySelector('button').disabled = true;">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="ri-close-circle-line me-1"></i>Annuler quiz en cours
+                        </button>
+                    </form>
+
+                    <a href="{{ session('quiz_en_cours')['url'] }}" class="btn btn-danger">
+                        <i class="ri-play-circle-line me-1"></i>Reprendre ce quiz
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
 
 @endsection
 
@@ -531,6 +562,12 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.progress-bar[data-pct]').forEach(function (barre) {
         barre.style.width = barre.dataset.pct + '%';
     });
+
+    // ----- Pop-up « quiz déjà en cours » : ouverte automatiquement au chargement -----
+    const fenetreQuizEnCours = document.getElementById('modalQuizEnCours');
+    if (fenetreQuizEnCours) {
+        bootstrap.Modal.getOrCreateInstance(fenetreQuizEnCours).show();
+    }
 
     // ----- Ouvre l'onglet Avis (lien #avis, ou erreur de validation du formulaire) -----
     const erreurAvis = {{ $errors->has('note') || $errors->has('commentaire') ? 'true' : 'false' }};

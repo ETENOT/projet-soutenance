@@ -590,6 +590,7 @@
                     <div class="mb-0">
                         <label for="champImage" class="form-label">Image (facultatif)</label>
                         <input type="file" name="image" id="champImage" accept="image/png,image/jpeg,image/webp,image/gif"
+                               data-extensions="jpg,jpeg,png,webp,gif" data-taille-max-ko="2048"
                                class="form-control">
                         {{-- Seulement en modification, quand le cours a déjà une image --}}
                         <div class="form-check mt-2 d-none" id="blocSupprimerImage">

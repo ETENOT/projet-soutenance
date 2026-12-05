@@ -52,8 +52,8 @@ class ResultatQuiz extends Model
 
                 return [
                     'tentative'   => $index + 1,
-                    'date'        => $resultat->created_at->format('d/m/Y'),
-                    'heure'       => $resultat->created_at->format('H:i'),
+                    'date'        => $resultat->created_at->heureLocale()->format('d/m/Y'),
+                    'heure'       => $resultat->created_at->heureLocale()->format('H:i'),
                     'score'       => (int) $resultat->score,
                     'bareme'      => $bareme,
                     'pourcentage' => $bareme > 0 ? round($resultat->score / $bareme * 100, 1) : 0,

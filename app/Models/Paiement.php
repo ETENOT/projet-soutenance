@@ -46,9 +46,9 @@ class Paiement extends Model
     'mode',
     'reference',
     'statut',
-    'operateur_transaction_id',   // identifiant de l'opération chez Airtel Money
-    'operateur_statut',           // code final renvoyé par Airtel (TS = réussi)
-    'operateur_resultat',         // message renvoyé par Airtel
+    'operateur_transaction_id',   // identifiant de l'opération chez PVit (Airtel Money ou Moov Money)
+    'operateur_statut',           // statut final renvoyé par PVit
+    'operateur_resultat',         // message renvoyé par PVit
 ];
 
     // La table "paiements" a inscription_id -> belongsTo

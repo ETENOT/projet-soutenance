@@ -421,7 +421,7 @@
                 </dd>
 
                 <dt class="col-sm-5">Inscrit sur la plateforme le</dt>
-                <dd class="col-sm-7">{{ $utilisateur->created_at?->format('d/m/Y') ?? '—' }}</dd>
+                <dd class="col-sm-7">{{ $utilisateur->created_at?->heureLocale()->format('d/m/Y') ?? '—' }}</dd>
 
                 <dt class="col-sm-5">Inscriptions aux classes</dt>
                 <dd class="col-sm-7">{{ $utilisateur->inscriptions_count }}</dd>

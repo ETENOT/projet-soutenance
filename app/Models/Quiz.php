@@ -13,6 +13,18 @@ class Quiz extends Model
         'email_visiteur', 'visiteur_token',
     ];
 
+    /**
+     * Début de la tentative dans le fuseau horaire de la personne qui consulte la page.
+     * « date » + « heure_debut » sont enregistrées en UTC (now() au démarrage du quiz) : on les
+     * réassemble en UTC puis on convertit (la date peut changer, ex. 23 h 30 UTC = 0 h 30 à Libreville).
+     */
+    public function debutLocal(): \Illuminate\Support\Carbon
+    {
+        $jour = \Illuminate\Support\Carbon::parse($this->date)->toDateString();
+
+        return \Illuminate\Support\Carbon::parse($jour . ' ' . $this->heure_debut, config('app.timezone'))->heureLocale();
+    }
+
     // La table "quizzes" a cours_id -> belongsTo
     public function cours()
     {

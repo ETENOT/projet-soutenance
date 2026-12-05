@@ -33,9 +33,9 @@ return new class extends Migration
             // Une inscription SANS ligne de paiement est "en attente".
             $table->string('statut')->default('en_attente');
 
-            // Informations retournées par l'opérateur Mobile Money (Airtel Money)
+            // Informations retournées par l'opérateur Mobile Money (PVit : Airtel Money ou Moov Money)
             // pour un paiement en ligne ; NULL pour un paiement au comptoir.
-            $table->string('operateur_transaction_id')->nullable(); // identifiant Airtel Money de l'opération
+            $table->string('operateur_transaction_id')->nullable(); // identifiant PVit de l'opération
             $table->string('operateur_statut')->nullable();         // code final (ex. TS = réussi)
             $table->text('operateur_resultat')->nullable();         // message renvoyé par l'opérateur
 

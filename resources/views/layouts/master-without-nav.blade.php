@@ -18,5 +18,7 @@
     @yield('content')
 
     @include('layouts.vendor-scripts')
+    {{-- Contrôle des fichiers choisis (extension, taille) avant l'envoi : pop-up d'erreur --}}
+    @include('layouts.controle-fichiers')
     </body>
 </html>

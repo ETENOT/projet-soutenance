@@ -337,7 +337,8 @@
 
                     <div class="mb-3 d-none" id="fileField">
                         <label for="resourceFile" id="fileLabel" class="form-label">Document</label>
-                        <input type="file" id="resourceFile" name="fichier" class="form-control">
+                        <input type="file" id="resourceFile" name="fichier" class="form-control"
+                               data-extensions="{{ implode(',', \App\Http\Controllers\CoursResourceController::EXTENSIONS_DOCUMENTS) }}">
                         <div class="form-text" id="fileHelp"></div>
                     </div>
 
@@ -442,6 +443,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const resourceFile = champ('resourceFile');
     const resourceUrl = champ('resourceUrl');
     const videoUpload = champ('videoUpload');
+    const extensionsDocuments = @json(\App\Http\Controllers\CoursResourceController::EXTENSIONS_DOCUMENTS);
+    const extensionsVideos = @json(\App\Http\Controllers\CoursResourceController::EXTENSIONS_VIDEOS);
 
     // Montre le champ utile (fichier ou adresse) et désactive l'autre pour qu'il ne soit pas envoyé
     function majRessource() {
@@ -462,6 +465,13 @@ document.addEventListener('DOMContentLoaded', function () {
         champ('fileHelp').textContent = type === 'video'
             ? 'MP4, WebM, OGG, MOV, AVI ou MKV'
             : 'PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, JPG ou PNG';
+
+        // Extensions acceptées selon le type (mêmes listes que CoursResourceController) ;
+        // un fichier déjà choisi qui ne convient plus au nouveau type est refusé (pop-up) et retiré
+        const extensions = type === 'video' ? extensionsVideos : extensionsDocuments;
+        resourceFile.dataset.extensions = extensions.join(',');
+        resourceFile.accept = extensions.map(e => '.' + e).join(',');
+        if (resourceFile.files.length && window.verifierFichier) window.verifierFichier(resourceFile);
     }
 
     resourceType.addEventListener('change', majRessource);

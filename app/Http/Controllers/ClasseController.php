@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Services\ClasseClotureService;
 use App\Services\CompteAdminService;
 use App\Services\PaiementService;
+use App\Support\Tarification;
 use App\Http\Controllers\Concerns\ChoixPaiementAdmin;
 use DomainException;
 use Illuminate\Http\Request;
@@ -338,7 +339,7 @@ class ClasseController extends Controller
             'lieu' => ['required', 'string', 'max:255'],
             // lien Google Maps (facultatif) et photo du lieu (facultative)
             'lieu_lien' => ['nullable', 'url', 'max:500'],
-            'lieu_image' => ['nullable', 'image', 'max:5120'],
+            'lieu_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
             'date_debut' => ['required', 'date'],
             // la date de fin ne peut pas précéder la date de début
             'date_fin' => ['required', 'date', 'after_or_equal:date_debut'],
@@ -553,9 +554,19 @@ class ClasseController extends Controller
         $data = $request->validate([
             'user_ids' => ['bail', 'required', 'array', 'min:1'],
             'user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
+            // Remise facultative accordée à TOUS les utilisateurs ajoutés (classe publique uniquement)
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'user_ids.required' => "Vous n'avez pas choisi d'utilisateur à ajouter",
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
+
+        // Classe d'entreprise : jamais de remise individuelle (formation facturée à l'entreprise)
+        $remise = $classe->estDeSession() || empty($data['remise_pourcentage']) ? null : (int) $data['remise_pourcentage'];
+        $motifRemise = $remise ? ($data['remise_motif'] ?? null) : null;
 
         // Classe d'entreprise (session) : l'entreprise règle la formation, l'inscription est donc
         // automatiquement « Payé » (pas de choix reçu / partiel).
@@ -596,17 +607,18 @@ class ClasseController extends Controller
         // Paiement partiel : la somme doit rester inférieure au prix de CHAQUE particulier
         // (vérifié AVANT de créer la moindre inscription : tout passe, ou rien)
         foreach (User::whereIn('id', $nouveauxIds)->get() as $candidat) {
-            $total = (float) $paiementService->montantPour($classe, $candidat);
+            // Prix À PAYER : promotion en cours et remise saisie comprises
+            $total = (float) $paiementService->montantPour($classe, $candidat, $remise);
             if ($erreur = $this->erreurMontantPartiel($montantPartiel, $total, $candidat->name)) {
                 return back()->with('reouvrir', $classe->id . ':inscrits')->with('error', $erreur);
             }
         }
 
         foreach ($nouveauxIds as $userId) {
-            [$inscription, $paiement] = DB::transaction(function () use ($userId, $classe, $paiementService, $montantPartiel) {
+            [$inscription, $paiement] = DB::transaction(function () use ($userId, $classe, $paiementService, $montantPartiel, $remise, $motifRemise) {
                 $inscription = Inscription::firstOrCreate(
                     ['user_id' => $userId, 'classe_id' => $classe->id],
-                    ['date_inscription' => now()]
+                    ['date_inscription' => now(), 'remise_pourcentage' => $remise, 'remise_motif' => $motifRemise]
                 );
 
                 // Paiement complet (null) ou partiel de la somme saisie
@@ -625,7 +637,8 @@ class ClasseController extends Controller
                 : ($montantPartiel === null
                 ? 'Utilisateurs ajoutés à la classe avec un paiement reçu.'
                 : 'Utilisateurs ajoutés à la classe avec un paiement partiel de '
-                    . number_format($montantPartiel, 0, ',', ' ') . ' fcfa chacun.'));
+                    . number_format($montantPartiel, 0, ',', ' ') . ' fcfa chacun.')
+                . ($remise ? " Remise de {$remise} % appliquée." : ''));
     }
 
     /**
@@ -787,7 +800,47 @@ class ClasseController extends Controller
     }
 
     /**
-     * Actions groupées sur les inscrits cochés de la page « Gérer la classe » : retirer | payer.
+     * Modifie (ou retire, champ vide) la remise d'un inscrit depuis la page « Gérer la classe ».
+     * Mêmes règles que dans la gestion des inscriptions : refusée si l'inscription est payée en totalité
+     * ou appartient à une classe d'entreprise ; avec un paiement partiel, le reste à payer est recalculé
+     * et le nouveau prix doit rester supérieur au montant déjà versé.
+     */
+    public function modifierRemise(Request $request, Cours $cours, Classe $classe, Inscription $inscription, PaiementService $paiementService)
+    {
+        // L'inscription doit bien appartenir à cette classe, et la classe à ce cours
+        abort_unless((int) $classe->cours_id === (int) $cours->id && (int) $inscription->classe_id === (int) $classe->id, 404);
+
+        $data = $request->validate([
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
+        ], [
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
+        ]);
+
+        $remise = isset($data['remise_pourcentage']) ? (int) $data['remise_pourcentage'] : null;
+        $motif = $remise ? ($data['remise_motif'] ?? null) : null;
+        $inscription->load('user', 'classe', 'paiement');
+        $nom = $inscription->user?->name ?? 'cet inscrit';
+
+        if ((int) $inscription->remise_pourcentage === (int) $remise && $inscription->remise_motif === $motif) {
+            return back()->with('success', "Aucun changement : {$nom} a déjà cette remise.");
+        }
+
+        if ($erreur = $paiementService->erreurRemise($inscription, $remise)) {
+            return back()->with('error', $nom . ' : ' . $erreur);
+        }
+
+        $paiementService->appliquerRemise($inscription, $remise, $motif);
+
+        return back()->with('success', $remise
+            ? "Remise de {$remise} % appliquée à {$nom}."
+            : "Remise retirée pour {$nom}.");
+    }
+
+    /**
+     * Actions groupées sur les inscrits cochés de la page « Gérer la classe » : retirer | payer | remise.
      * « ids » contient des identifiants d'INSCRIPTION ; seules celles de cette classe sont traitées.
      * « payer » passe par la fenêtre « Mode de paiement » : paiement reçu ou partiel (même somme pour tous).
      */
@@ -798,13 +851,48 @@ class ClasseController extends Controller
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
-            'action' => ['required', Rule::in(['retirer', 'payer'])],
+            'action' => ['required', Rule::in(['retirer', 'payer', 'remise'])],
+            // Action « remise » : pourcentage (vide = retirer la remise) et motif
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'ids.required' => 'Sélectionnez au moins un inscrit.',
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
 
         if ($classe->estFermee()) {
             return back()->with('error', 'La classe est fermée : les inscrits ne sont plus modifiables.');
+        }
+
+        // Remise groupée : chaque inscription est contrôlée séparément (payée en totalité, classe
+        // d'entreprise, prix sous le montant déjà versé -> ignorée avec son motif)
+        if ($data['action'] === 'remise') {
+            if ($classe->estDeSession()) {
+                return back()->with('error', "Classe d'entreprise : la formation est réglée par l'entreprise, pas de remise individuelle.");
+            }
+
+            $remise = isset($data['remise_pourcentage']) ? (int) $data['remise_pourcentage'] : null;
+            $inscriptions = Inscription::with('user', 'classe', 'paiement')
+                ->where('classe_id', $classe->id)          // seulement les inscrits de CETTE classe
+                ->whereIn('id', $data['ids'])
+                ->get();
+
+            if ($inscriptions->isEmpty()) {
+                return back()->with('error', "Aucun des inscrits sélectionnés n'appartient à cette classe : rechargez la page.");
+            }
+
+            $messages = $paiementService->messagesRemiseGroupee(
+                $paiementService->appliquerRemiseGroupee($inscriptions, $remise, $data['remise_motif'] ?? null),
+                $remise
+            );
+            $retour = back();
+            foreach (array_filter($messages) as $type => $texte) {
+                $retour->with($type, $texte);
+            }
+
+            return $retour;
         }
 
         // Somme partielle choisie dans la fenêtre « Mode de paiement » (null = paiement complet)

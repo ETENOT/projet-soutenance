@@ -43,6 +43,8 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             // Compte créé par un admin : changement du mot de passe par défaut obligatoire
             \App\Http\Middleware\ForcePasswordChange::class,
+            // Fuseau horaire du navigateur retenu sur le compte (heures affichées dans les e-mails)
+            \App\Http\Middleware\MemoriserFuseau::class,
 
         ],
 

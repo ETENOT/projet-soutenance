@@ -30,6 +30,10 @@
     $prixClasse = $classe->cours->prixAvecPromo($classe->session_id ? 'entreprise' : 'particulier');
     $placesRestantes = max(0, $classe->capacite_max - $nbInscrits);
 
+    // Remise individuelle : seulement pour une classe publique (classe d'entreprise = facturée à l'entreprise)
+    $remiseAutorisee = ! $classe->estDeSession();
+    $paiementService = app(\App\Services\PaiementService::class);
+
     // Jours déjà exclus ; si la validation vient d'échouer, on remet ce qui avait été saisi
     $erreurJours = $errors->has('jours_exclus') || $errors->has('jours_exclus.*');
     $joursActuels = $erreurJours
@@ -103,6 +107,11 @@
                 <button type="button" class="btn btn-success" data-action-groupee="payer">
                     <i class="ri-bank-card-line me-1"></i>Enregistrer le paiement
                 </button>
+                @if ($remiseAutorisee)
+                    <button type="button" class="btn btn-warning" id="remiseSelection">
+                        <i class="ri-percent-line me-1"></i>Appliquer une remise
+                    </button>
+                @endif
                 <button type="button" class="btn btn-danger" data-action-groupee="retirer">
                     <i class="ri-user-unfollow-line me-1"></i>Retirer de la classe
                 </button>
@@ -247,9 +256,10 @@
                             </td>
                             <td class="fw-medium" title="{{ $nomInscrit }}">{{ $nomInscrit }}</td>
                             <td class="text-muted" title="{{ $inscription->user?->email }}">{{ $inscription->user?->email ?? '—' }}</td>
-                            <td>{{ $inscription->created_at?->format('d/m/Y') }}</td>
+                            <td>{{ $inscription->created_at?->heureLocale()->format('d/m/Y') }}</td>
                             {{-- Payé / Paiement partiel (avec le reste à payer) / En attente --}}
-                            <td>@include('paiements._statut-badge', ['inscription' => $inscription])</td>
+                            {{-- Statut + remise : le pourcentage est à droite du reste à payer, sur la même ligne --}}
+                            <td>@include('paiements._statut-badge', ['inscription' => $inscription, 'avecRemise' => true])</td>
                             <td class="text-end">
                                 <div class="d-flex justify-content-end gap-1">
                                     @if ($inscription->paiement)
@@ -273,12 +283,27 @@
                                     @elseif (! $ferme)
                                         {{-- La fenêtre « Mode de paiement » s'ouvre avant l'envoi (paiement reçu ou partiel) --}}
                                         <form action="{{ route('paiements.store', $inscription) }}" method="POST" class="m-0"
-                                              data-choix-paiement="{{ $nomInscrit }}">
+                                              data-choix-paiement="{{ $nomInscrit }}"
+                                              data-prix="{{ $paiementService->montantDe($inscription) }}">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-soft-success" title="Enregistrer le paiement">
                                                 <i class="ri-bank-card-line"></i>
                                             </button>
                                         </form>
+                                    @endif
+
+                                    {{-- Remise de cet inscrit : modifiable tant que l'inscription n'est pas payée en totalité --}}
+                                    @if ($remiseAutorisee && ! $inscription->estSoldee())
+                                        <button type="button" class="btn btn-sm btn-soft-warning" title="Remise"
+                                                data-bs-toggle="modal" data-bs-target="#modalRemise"
+                                                data-action="{{ route('admin.cours.classes.inscrits.remise', [$cours, $classe, $inscription]) }}"
+                                                data-nom="{{ $nomInscrit }}"
+                                                data-remise="{{ $inscription->remise_pourcentage }}"
+                                                data-remise-motif="{{ $inscription->remise_motif }}"
+                                                data-prix-avant-remise="{{ \App\Support\Tarification::avantRemise((float) ($inscription->paiement?->montant_total ?? $paiementService->montantDe($inscription)), $inscription->remise_pourcentage) }}"
+                                                data-verse="{{ $inscription->paiement?->montant ?? 0 }}">
+                                            <i class="ri-percent-line"></i>
+                                        </button>
                                     @endif
 
                                     @if (! $ferme && $inscription->user)
@@ -450,6 +475,28 @@
                         </div>
                     </div>
                     <div class="js-champs"></div>
+
+                    {{-- Remise facultative appliquée à TOUS les utilisateurs ajoutés (classe publique uniquement) --}}
+                    @if ($remiseAutorisee)
+                        <div class="row g-2 mt-3 pt-3 border-top">
+                            <div class="col-sm-3">
+                                <label for="ajoutRemise" class="form-label">Remise (%) <span class="text-muted fw-normal">facultatif</span></label>
+                                <input type="number" name="remise_pourcentage" id="ajoutRemise" min="1" max="99" step="1"
+                                       class="form-control js-ajout-remise" placeholder="Aucune">
+                            </div>
+                            <div class="col-sm-5">
+                                <label for="ajoutRemiseMotif" class="form-label">Motif</label>
+                                <input type="text" name="remise_motif" id="ajoutRemiseMotif" maxlength="150"
+                                       class="form-control js-ajout-remise-motif" placeholder="Ex. ancien stagiaire, partenaire…">
+                            </div>
+                            <div class="col-sm-4 d-flex align-items-end">
+                                <div class="fs-13 w-100 border rounded bg-light-subtle px-2 py-1">
+                                    Prix par inscrit : <strong class="js-ajout-prix">{{ number_format($prixClasse, 0, ',', ' ') }}</strong> fcfa
+                                    <div class="text-danger js-ajout-remise-erreur d-none"></div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="modal-footer">
@@ -543,6 +590,89 @@
 {{-- ===== Modifier la somme versée d'un paiement partiel ===== --}}
 @include('paiements._modal-montant')
 
+@if ($remiseAutorisee)
+{{-- ===== Remise d'un inscrit ===== --}}
+<div class="modal fade" id="modalRemise" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formRemise" method="POST" action="#">
+                @csrf
+                @method('PUT')
+                <div class="modal-header">
+                    <div class="overflow-hidden flex-grow-1 me-3">
+                        <h5 class="modal-title">Remise</h5>
+                        <p class="text-muted small mb-0 text-truncate" id="remiseNom"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label for="remisePourcentage" class="form-label">Remise (%)</label>
+                            <input type="number" name="remise_pourcentage" id="remisePourcentage" min="1" max="99" step="1"
+                                   class="form-control" placeholder="Aucune">
+                        </div>
+                        <div class="col-8">
+                            <label for="remiseMotif" class="form-label">Motif (facultatif)</label>
+                            <input type="text" name="remise_motif" id="remiseMotif" maxlength="150" class="form-control">
+                        </div>
+                    </div>
+                    {{-- Aperçu : prix avant remise, prix après, et (paiement partiel) montant déjà versé --}}
+                    <div class="border rounded bg-light-subtle px-3 py-2 fs-13 mt-3">
+                        <div class="d-flex justify-content-between"><span class="text-muted">Prix avant remise</span><span id="remiseAvant"></span></div>
+                        <div class="d-flex justify-content-between d-none" id="remiseLigneVerse"><span class="text-muted">Déjà versé</span><span id="remiseVerse"></span></div>
+                        <div class="d-flex justify-content-between fw-semibold border-top mt-1 pt-1"><span>Prix à payer</span><span id="remiseApres"></span></div>
+                    </div>
+                    <div class="text-danger fs-13 mt-2 d-none" id="remiseErreur"></div>
+                    <p class="text-muted fs-13 mt-2 mb-0">Laissez le pourcentage vide pour retirer la remise.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning"><i class="ri-check-line me-1"></i>Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===== Remise sur les inscrits cochés : les valeurs sont recopiées dans le formulaire groupé ===== --}}
+<div class="modal fade" id="modalRemiseGroupee" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formRemiseGroupee" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Remise sur <span id="nbRemiseGroupee">0</span> inscrit(s)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label for="remiseGroupeePourcentage" class="form-label">Remise (%)</label>
+                            <input type="number" id="remiseGroupeePourcentage" min="1" max="99" step="1" class="form-control" placeholder="Aucune">
+                        </div>
+                        <div class="col-8">
+                            <label for="remiseGroupeeMotif" class="form-label">Motif (facultatif)</label>
+                            <input type="text" id="remiseGroupeeMotif" maxlength="150" class="form-control" placeholder="Ex. groupe, partenaire…">
+                        </div>
+                    </div>
+                    <div class="text-danger fs-13 mt-2 d-none" id="remiseGroupeeErreur"></div>
+                    <ul class="text-muted fs-13 mt-3 mb-0 ps-3">
+                        <li>Laissez le pourcentage vide pour <strong>retirer</strong> la remise des inscrits cochés.</li>
+                        <li>Ignorés (avec leur motif) : inscrits payés en totalité, et paiements partiels dont le nouveau
+                            prix passerait sous le montant déjà versé.</li>
+                        <li>Paiement partiel : le reste à payer est recalculé.</li>
+                    </ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning"><i class="ri-check-line me-1"></i>Appliquer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 {{-- ===== Confirmation (retrait d'un inscrit, paiement) ===== --}}
 <div class="modal fade" id="modalConfirmation" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -615,11 +745,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const prixClasse = @json((float) $prixClasse);
     // Classe d'entreprise (session) : réglée par l'entreprise, ajout et création sans choix de paiement
     const classeEntreprise = @json($classe->estDeSession());
+    let prixChoix = prixClasse;     // prix réel de l'opération en cours (null = variable selon les inscrits)
     let formulaireChoix = null;     // formulaire à envoyer après le choix
     let choixValide = false;        // vrai quand l'admin a validé (et pas annulé)
     let apresAnnulation = null;     // action à faire si l'admin annule (ex. rouvrir l'ajout)
 
-    function demanderModePaiement(formulaire, sousTitre, siAnnulation) {
+    // prix : prix réel à payer (remise comprise) ; null = différent pour chaque inscrit (le serveur vérifie)
+    function demanderModePaiement(formulaire, sousTitre, siAnnulation, prix) {
+        prixChoix = prix === undefined ? prixClasse : prix;
+        const lignePrix = formChoix.querySelector('.js-ligne-prix');
+        if (lignePrix) {
+            lignePrix.classList.toggle('d-none', prixChoix === null);
+            if (prixChoix !== null) lignePrix.querySelector('.js-prix').textContent = Math.round(prixChoix).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+        }
         formulaireChoix = formulaire;
         choixValide = false;
         apresAnnulation = siAnnulation || null;
@@ -646,7 +784,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let message = '';
             if (!montant || isNaN(valeur) || valeur < 1) {
                 message = 'Indiquez la somme versée (au moins 1 fcfa).';
-            } else if (valeur >= prixClasse) {
+            } else if (prixChoix !== null && valeur >= prixChoix) {
                 message = 'La somme partielle doit être inférieure au prix de la formation. Pour un paiement complet, choisissez « Paiement reçu ».';
             }
             if (message) {
@@ -701,7 +839,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-choix-paiement]').forEach(function (f) {
         f.addEventListener('submit', function (e) {
             e.preventDefault();
-            demanderModePaiement(f, 'Inscription de ' + f.dataset.choixPaiement);
+            demanderModePaiement(f, 'Inscription de ' + f.dataset.choixPaiement, null, parseFloat(f.dataset.prix) || prixClasse);
         });
     });
 
@@ -742,8 +880,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Enregistrer le paiement des inscrits cochés : choix paiement reçu / partiel
             if (!retirer) {
+                // Prix variable selon les inscrits (promotion figée, remises) : le serveur contrôle chacun
                 demanderModePaiement(document.getElementById('formGroupe'),
-                    nb + ' inscrit(s) sélectionné(s) — les inscriptions ayant déjà un paiement sont ignorées');
+                    nb + ' inscrit(s) sélectionné(s) — les inscriptions ayant déjà un paiement sont ignorées', null, null);
                 return;
             }
 
@@ -758,6 +897,97 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     majSelectionInscrits();
+
+    // ------------------------------------------------------------------
+    // Remises (classe publique uniquement)
+    // ------------------------------------------------------------------
+    const formatFcfa = n => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') + ' fcfa';
+    const remiseValide = v => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 99);
+    const fenetreRemise = document.getElementById('modalRemise');
+    if (fenetreRemise) {
+        const formRemise = document.getElementById('formRemise');
+        const champPct = document.getElementById('remisePourcentage');
+        const erreurRemise = document.getElementById('remiseErreur');
+        let avant = 0, verse = 0;
+
+        // Aperçu du prix après la remise ; rend false si la remise ne peut pas être enregistrée
+        function majRemise() {
+            const v = champPct.value.trim();
+            let message = '';
+            let apres = avant;
+            if (!remiseValide(v)) {
+                message = 'La remise doit être un nombre entier entre 1 et 99 %.';
+            } else {
+                apres = v === '' ? avant : Math.max(1, Math.round(avant * (100 - +v) / 100));
+                // Paiement partiel : le nouveau prix doit rester supérieur à ce qui est déjà versé
+                if (verse > 0 && apres <= verse) {
+                    message = 'Avec cette remise, le prix ne dépasserait plus le montant déjà versé : choisissez une remise plus faible.';
+                }
+            }
+            document.getElementById('remiseApres').textContent = formatFcfa(apres);
+            erreurRemise.textContent = message;
+            erreurRemise.classList.toggle('d-none', !message);
+            return !message;
+        }
+
+        fenetreRemise.addEventListener('show.bs.modal', function (e) {
+            const d = e.relatedTarget.dataset;
+            formRemise.action = d.action;
+            document.getElementById('remiseNom').textContent = d.nom;
+            champPct.value = d.remise || '';
+            document.getElementById('remiseMotif').value = d.remiseMotif || '';
+            avant = parseFloat(d.prixAvantRemise) || 0;
+            verse = parseFloat(d.verse) || 0;
+            document.getElementById('remiseAvant').textContent = formatFcfa(avant);
+            document.getElementById('remiseVerse').textContent = formatFcfa(verse);
+            document.getElementById('remiseLigneVerse').classList.toggle('d-none', verse <= 0);
+            majRemise();
+        });
+        champPct.addEventListener('input', majRemise);
+        formRemise.addEventListener('submit', function (e) {
+            if (!majRemise()) e.preventDefault();
+        });
+    }
+
+    const fenetreRemiseGroupee = document.getElementById('modalRemiseGroupee');
+    if (fenetreRemiseGroupee) {
+        const formRemiseGroupee = document.getElementById('formRemiseGroupee');
+        document.getElementById('remiseSelection').addEventListener('click', function () {
+            const nb = casesInscrits.filter(c => c.checked).length;
+            if (nb === 0) return;
+            document.getElementById('nbRemiseGroupee').textContent = nb;
+            document.getElementById('remiseGroupeePourcentage').value = '';
+            document.getElementById('remiseGroupeeMotif').value = '';
+            document.getElementById('remiseGroupeeErreur').classList.add('d-none');
+            bootstrap.Modal.getOrCreateInstance(fenetreRemiseGroupee).show();
+        });
+
+        // Les valeurs sont recopiées dans le formulaire groupé (qui porte déjà les cases cochées), action « remise »
+        formRemiseGroupee.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const v = document.getElementById('remiseGroupeePourcentage').value.trim();
+            const erreur = document.getElementById('remiseGroupeeErreur');
+            if (!remiseValide(v)) {
+                erreur.textContent = 'La remise doit être un nombre entier entre 1 et 99 %.';
+                erreur.classList.remove('d-none');
+                return;
+            }
+            const formGroupe = document.getElementById('formGroupe');
+            formGroupe.querySelectorAll('.js-choix-copie').forEach(c => c.remove());
+            const champs = { remise_pourcentage: v, remise_motif: document.getElementById('remiseGroupeeMotif').value };
+            Object.entries(champs).forEach(function ([nom, valeur]) {
+                const cache = document.createElement('input');
+                cache.type = 'hidden';
+                cache.name = nom;
+                cache.value = valeur;
+                cache.className = 'js-choix-copie';
+                formGroupe.appendChild(cache);
+            });
+            document.getElementById('champActionGroupee').value = 'remise';
+            formRemiseGroupee.querySelector('[type="submit"]').disabled = true;   // évite le double envoi
+            formGroupe.submit();
+        });
+    }
 
     // ------------------------------------------------------------------
     // Ajouter des utilisateurs : liste à gauche, sélection à droite
@@ -914,6 +1144,22 @@ document.addEventListener('DOMContentLoaded', function () {
             defilement.scrollTop = position;
         });
 
+        // Remise de la fenêtre d'ajout : prix par inscrit après remise (false = remise invalide)
+        const champRemiseAjout = racine.querySelector('.js-ajout-remise');
+        function prixAjout() {
+            if (!champRemiseAjout) return prixClasse;
+            const erreur = racine.querySelector('.js-ajout-remise-erreur');
+            const valeur = champRemiseAjout.value.trim();
+            const valide = valeur === '' || (/^\d+$/.test(valeur) && +valeur >= 1 && +valeur <= 99);
+            erreur.textContent = valide ? '' : 'Remise : entier de 1 à 99 %.';
+            erreur.classList.toggle('d-none', valide);
+            if (!valide) return false;
+            const prix = valeur === '' ? prixClasse : Math.max(1, Math.round(prixClasse * (100 - +valeur) / 100));
+            racine.querySelector('.js-ajout-prix').textContent = Math.round(prix).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+            return prix;
+        }
+        if (champRemiseAjout) champRemiseAjout.addEventListener('input', prixAjout);
+
         // Entrée dans le champ de filtre : ne valide pas le formulaire
         champRecherche.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') e.preventDefault();
@@ -933,6 +1179,9 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
             if (selection.size === 0) return;
 
+            // Remise saisie : entier de 1 à 99, ou vide
+            if (prixAjout() === false) return;
+
             const nb = selection.size;
             bootstrap.Modal.getOrCreateInstance(racine).hide();
             racine.addEventListener('hidden.bs.modal', function ouvrirChoix() {
@@ -940,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 demanderModePaiement(form, nb + ' particulier(s) à inscrire', function () {
                     conserverSelection = true;
                     bootstrap.Modal.getOrCreateInstance(racine).show();
-                });
+                }, prixAjout());
             });
         });
 
@@ -952,6 +1201,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             selection.clear();
             champRecherche.value = '';
+            if (champRemiseAjout) {
+                champRemiseAjout.value = '';
+                racine.querySelector('.js-ajout-remise-motif').value = '';
+                prixAjout();
+            }
             tous = [];
             chargement = true;
             dessiner();

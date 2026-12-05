@@ -41,7 +41,7 @@
 @endphp
 
     <div class="pied">
-        NEO VISION — Feuille de présence générée le {{ now()->format('d/m/Y à H:i') }} pour {{ $entreprise->raison_sociale }}
+        NEO VISION — Feuille de présence générée le {{ now()->heureLocale()->format('d/m/Y à H:i') }} pour {{ $entreprise->raison_sociale }}
     </div>
 
     {{-- En-tête : logo + informations de la classe --}}
@@ -60,7 +60,7 @@
                 </div>
                 <div class="muted">
                     Entreprise : {{ $entreprise->raison_sociale }}
-                    · Classe fermée le {{ $classe->fermee_le->format('d/m/Y') }}
+                    · Classe fermée le {{ $classe->fermee_le->heureLocale()->format('d/m/Y') }}
                     · {{ $nbJoursComptes }} jour(s) comptabilisé(s)
                 </div>
             </td>

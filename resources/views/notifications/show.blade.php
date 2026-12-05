@@ -20,7 +20,7 @@
                 <div class="card-body">
                     <p class="text-muted fs-12 text-uppercase mb-3">
                         <i class="ri-time-line me-1"></i>
-                        Reçue le {{ $notification->created_at->format('d/m/Y à H:i') }}
+                        Reçue le {{ $notification->created_at->heureLocale()->format('d/m/Y à H:i') }}
                     </p>
 
                     <p class="fs-15 mb-4">{{ $notification->message }}</p>

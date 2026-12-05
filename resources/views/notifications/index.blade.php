@@ -101,7 +101,7 @@
                                         </p>
                                         <small class="text-muted">
                                             <i class="ri-time-line me-1"></i>
-                                            {{ $notif->created_at->format('d/m/Y à H:i') }}
+                                            {{ $notif->created_at->heureLocale()->format('d/m/Y à H:i') }}
                                             · {{ $notif->created_at->diffForHumans() }}
                                         </small>
                                     </div>

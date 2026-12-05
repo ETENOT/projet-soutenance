@@ -58,7 +58,7 @@
 
                         <div class="mb-3">
                             <label for="fichier" class="form-label">Fichier CSV (2 Mo max)</label>
-                            <input type="file" name="fichier" id="fichier" accept=".csv,.txt"
+                            <input type="file" name="fichier" id="fichier" accept=".csv,.txt" data-extensions="csv,txt" data-taille-max-ko="2048"
                                    class="form-control @error('fichier') is-invalid @enderror" required>
                             @error('fichier')
                                 <div class="invalid-feedback">{{ $message }}</div>

@@ -76,7 +76,7 @@
 
                                     <div>
                                         <div class="fw-semibold">{{ $avis->user?->name ?? 'Utilisateur supprimé' }}</div>
-                                        <small class="text-muted">{{ $avis->created_at->format('d/m/Y') }}</small>
+                                        <small class="text-muted">{{ $avis->created_at->heureLocale()->format('d/m/Y') }}</small>
                                     </div>
                                 </div>
 

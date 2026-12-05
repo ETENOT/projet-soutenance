@@ -181,7 +181,7 @@
                     @forelse ($attestations as $attestation)
                         <tr>
                             {{-- Date et heure de délivrance (= création de l'attestation) --}}
-                            <td>{{ $attestation->created_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ $attestation->created_at->heureLocale()->format('d/m/Y H:i') }}</td>
                             <td class="text-muted" title="{{ $attestation->numero }}">{{ $attestation->numero }}</td>
                             {{-- Nom figé sur le document (celui qui est imprimé sur le PDF) --}}
                             <td class="fw-medium" title="{{ $attestation->beneficiaire }}">{{ $attestation->beneficiaire }}</td>

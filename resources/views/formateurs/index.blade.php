@@ -410,7 +410,7 @@
                                     <div class="border rounded-3 p-3 mb-3">
                                         <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                                             <div class="text-muted small">{{ $unAvis->classe->cours->titre }} · {{ $unAvis->classe->nom }}</div>
-                                            <small class="text-muted text-nowrap">{{ $unAvis->created_at->format('d/m/Y') }}</small>
+                                            <small class="text-muted text-nowrap">{{ $unAvis->created_at->heureLocale()->format('d/m/Y') }}</small>
                                         </div>
 
                                         @include('evaluations.partials.lignes-notes', [

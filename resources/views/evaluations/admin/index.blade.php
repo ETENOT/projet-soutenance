@@ -184,7 +184,7 @@
                             <tbody>
                                 @forelse ($avis as $unAvis)
                                     <tr>
-                                        <td class="text-nowrap">{{ $unAvis->created_at->format('d/m/Y') }}</td>
+                                        <td class="text-nowrap">{{ $unAvis->created_at->heureLocale()->format('d/m/Y') }}</td>
                                         <td class="fw-semibold">{{ $unAvis->user?->name ?? 'Utilisateur supprimé' }}</td>
                                         <td>{{ $unAvis->classe->formateur?->name ?? '—' }}</td>
                                         <td>
@@ -271,7 +271,7 @@
                             <tbody>
                                 @forelse ($evaluations as $evaluation)
                                     <tr>
-                                        <td class="text-nowrap">{{ $evaluation->created_at->format('d/m/Y') }}</td>
+                                        <td class="text-nowrap">{{ $evaluation->created_at->heureLocale()->format('d/m/Y') }}</td>
                                         <td class="fw-semibold">{{ $evaluation->user?->name ?? 'Utilisateur supprimé' }}</td>
                                         <td>
                                             {{ $evaluation->classe->cours->titre }}
@@ -309,7 +309,7 @@
                                     <div class="modal-body">
                                         <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
                                             <span><strong>Formateur :</strong> {{ $evaluation->classe->formateur?->name ?? '—' }}</span>
-                                            <span><strong>Reçue le :</strong> {{ $evaluation->created_at->format('d/m/Y à H:i') }}</span>
+                                            <span><strong>Reçue le :</strong> {{ $evaluation->created_at->heureLocale()->format('d/m/Y à H:i') }}</span>
                                         </div>
                                         @foreach (\App\Models\EvaluationFormation::CRITERES as $section => $criteres)
                                             <h6 class="fw-semibold mt-3">{{ $section }}</h6>

@@ -27,6 +27,7 @@
         </div>
 
         <input type="file" name="image" id="image" accept="image/png,image/jpeg,image/webp,image/gif"
+               data-extensions="jpg,jpeg,png,webp,gif" data-taille-max-ko="2048"
                class="form-control @error('image') is-invalid @enderror">
         @error('image')
             <div class="invalid-feedback">{{ $message }}</div>

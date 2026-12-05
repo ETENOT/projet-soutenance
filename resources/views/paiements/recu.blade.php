@@ -22,7 +22,8 @@
         .pdf .feuille { width: 100%; margin: 0; padding: 0; box-shadow: none; }
 
         /* Un reçu = une demi-feuille */
-        .recu { height: 122mm; overflow: hidden; }
+        /* 132 mm : place pour la ligne « Réduction » et le reste à payer (2 x 132 mm + découpe tiennent dans l'A4) */
+        .recu { height: 132mm; overflow: hidden; }
         .coupe { border-top: 1px dashed #666; margin: 3mm 0 0; height: 0; }
         .coupe-lib { text-align: center; font-size: 9px; color: #888; margin: 1mm 0 3mm; }
 
@@ -93,7 +94,7 @@
                 <td><img class="logo" src="{{ $logo }}" alt="NEO VISION"></td>
                 <td class="titre">
                     <div class="nom">REÇU DE PAIEMENT</div>
-                    <div class="petit">N° {{ $paiement->numero_recu }} &nbsp;·&nbsp; {{ $paiement->created_at->format('d/m/Y à H:i') }}</div>
+                    <div class="petit">N° {{ $paiement->numero_recu }} &nbsp;·&nbsp; {{ $paiement->created_at->heureLocale()->format('d/m/Y à H:i') }}</div>
                     <div class="copie">{{ $copie }}</div>
                 </td>
             </tr>
@@ -106,6 +107,26 @@
             <tr><td class="lib">Cours</td><td class="val">{{ $cours->titre }}</td></tr>
             <tr><td class="lib">Classe</td><td class="val">{{ $classe->nom }}</td></tr>
             <tr><td class="lib">Période</td><td class="val">du {{ $classe->date_debut->format('d/m/Y') }} au {{ $classe->date_fin->format('d/m/Y') }}</td></tr>
+            {{-- Réductions comprises dans le prix : promotion du cours (figée à l'inscription) et remise accordée --}}
+            @if ($inscription->promo_pourcentage || $inscription->remise_pourcentage)
+                <tr>
+                    <td class="lib">Réduction</td>
+                    <td class="val">
+                        @if ($inscription->promo_pourcentage)
+                            Promotion -{{ $inscription->promo_pourcentage }} %
+                        @endif
+                        @if ($inscription->promo_pourcentage && $inscription->remise_pourcentage)
+                            &nbsp;·&nbsp;
+                        @endif
+                        @if ($inscription->remise_pourcentage)
+                            Remise -{{ $inscription->remise_pourcentage }} %
+                            @if ($inscription->remise_motif)
+                                <span style="font-weight: normal; color: #555">({{ \Illuminate\Support\Str::limit($inscription->remise_motif, 60) }})</span>
+                            @endif
+                        @endif
+                    </td>
+                </tr>
+            @endif
             <tr>
                 <td class="lib">Paiement</td>
                 <td class="val">
@@ -139,7 +160,7 @@
             <tr>
                 <td style="width: 34%; vertical-align: top">
                     <span class="paye">{{ $paiement->estPartiel() ? 'PAIEMENT PARTIEL' : 'PAYÉ' }}</span>
-                    <div class="paye-date">le {{ $paiement->created_at->format('d/m/Y') }}</div>
+                    <div class="paye-date">le {{ $paiement->created_at->heureLocale()->format('d/m/Y') }}</div>
                 </td>
                 <td style="width: 66%; vertical-align: top">
                     <div class="signature"><img src="{{ $signature }}" alt="Cachet et signature NEO VISION"></div>

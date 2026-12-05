@@ -28,7 +28,7 @@
                     <div>
                         <div class="fw-medium">{{ $c->titre }}</div>
                         <small class="text-muted">
-                            Dernier quiz le {{ \Carbon\Carbon::parse($c->dernier_quiz_le)->format('d/m/Y à H:i') }}
+                            Dernier quiz le {{ \Carbon\Carbon::parse($c->dernier_quiz_le, config('app.timezone'))->heureLocale()->format('d/m/Y à H:i') }}
                         </small>
                     </div>
 

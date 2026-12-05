@@ -116,7 +116,7 @@ class AdminInscriptionController extends Controller
         // dont la classe a déjà commencé)
         $classesForm = $this->classesOuvertes()
             ->concat(
-                Classe::with('cours:id,titre')
+                Classe::with('cours:id,titre,prix_particulier,prix_entreprise,promo_pourcentage,promo_debut,promo_fin')
                     ->withCount('inscriptions')
                     ->whereIn('id', $inscriptions->pluck('classe_id'))
                     ->get()
@@ -165,7 +165,8 @@ class AdminInscriptionController extends Controller
         $data = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'classe_id' => ['required', 'integer', 'exists:classes,id'],
-            'date_inscription' => ['required', 'date', 'before_or_equal:today'],
+            // « aujourd'hui » dans le fuseau de l'admin (pas en UTC : entre 0 h et 1 h au Gabon, ce serait encore la veille)
+            'date_inscription' => ['required', 'date', 'before_or_equal:' . now()->heureLocale()->toDateString()],
             // Remise facultative accordée à cette inscription (en %), avec son motif
             'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
@@ -284,7 +285,8 @@ class AdminInscriptionController extends Controller
     {
         $data = $request->validate([
             'classe_id' => ['required', 'integer', 'exists:classes,id'],
-            'date_inscription' => ['required', 'date', 'before_or_equal:today'],
+            // « aujourd'hui » dans le fuseau de l'admin (pas en UTC : entre 0 h et 1 h au Gabon, ce serait encore la veille)
+            'date_inscription' => ['required', 'date', 'before_or_equal:' . now()->heureLocale()->toDateString()],
             // Remise : SANS ces deux règles, Laravel retire les champs de $data et la remise n'est jamais vue
             'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . \App\Support\Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
@@ -420,6 +422,42 @@ class AdminInscriptionController extends Controller
         return $retour;
     }
 
+    /**
+     * Remise appliquée (ou retirée) sur les inscriptions cochées dans la liste.
+     * Chaque inscription est contrôlée une par une (PaiementService::erreurRemise()) : les inscriptions
+     * payées en totalité, celles d'une classe d'entreprise ou celles dont le prix passerait sous le montant
+     * déjà versé sont ignorées, avec leur motif dans le message d'erreur ; les autres reçoivent la remise.
+     */
+    public function remiseMultiple(Request $request, PaiementService $paiementService)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:inscriptions,id'],
+            // Vide = retirer la remise des inscriptions cochées
+            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_motif' => ['nullable', 'string', 'max:150'],
+        ], [
+            'ids.required' => 'Sélectionnez au moins une inscription.',
+            'ids.*.exists' => "Une des inscriptions sélectionnées n'existe plus : rechargez la page.",
+            'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
+        ]);
+
+        $remise = isset($data['remise_pourcentage']) ? (int) $data['remise_pourcentage'] : null;
+
+        $inscriptions = Inscription::with('user', 'classe', 'paiement')->whereIn('id', $data['ids'])->get();
+        $resultat = $paiementService->appliquerRemiseGroupee($inscriptions, $remise, $data['remise_motif'] ?? null);
+
+        $messages = $paiementService->messagesRemiseGroupee($resultat, $remise);
+        $retour = back();
+        foreach (array_filter($messages) as $type => $texte) {
+            $retour->with($type, $texte);
+        }
+
+        return $retour;
+    }
+
     // ------------------------------------------------------------------
     // Outils internes
     // ------------------------------------------------------------------
@@ -434,8 +472,10 @@ class AdminInscriptionController extends Controller
             return $user->name . ' est déjà inscrit à cette classe.';
         }
 
-        if (! $classe->inscriptionsOuvertes()) {
-            return $classe->motifInscriptionsFermees();
+        // Côté admin, une classe déjà commencée (en cours) accepte encore des inscriptions ;
+        // seules les classes terminées ou fermées sont refusées
+        if ($classe->estFermee() || $classe->etat === 'terminee') {
+            return 'Cette classe est terminée ou fermée : on ne peut plus y inscrire de nouveaux participants.';
         }
 
         if ($classe->inscriptions()->count() >= $classe->capacite_max) {
@@ -477,16 +517,17 @@ class AdminInscriptionController extends Controller
     }
 
     /**
-     * Classes proposées dans les formulaires : ouvertes aux inscriptions (non fermées, pas encore commencées),
+     * Classes proposées dans les formulaires : classes publiques ni terminées ni fermées,
      * avec leur nombre d'inscrits. $incluse = la classe actuelle (toujours listée à l'édition) ;
      * $coursId = restreint à un cours (inscription déjà payée).
      */
     private function classesOuvertes(?Classe $incluse = null, ?int $coursId = null)
     {
-        return Classe::with('cours:id,titre')
+        return Classe::with('cours:id,titre,prix_particulier,prix_entreprise,promo_pourcentage,promo_debut,promo_fin')
             ->withCount('inscriptions')
             ->where(function ($q) use ($incluse) {
-                $q->whereNull('session_id');
+                // Classes publiques NON terminées : ni fermées, ni avec une date de fin dépassée
+                $q->where(fn ($w) => $w->whereNull('session_id')->nonTerminees());
                 if ($incluse) { $q->orWhere('id', $incluse->id); }
             })
             ->when($coursId, fn ($q) => $q->where('cours_id', $coursId))

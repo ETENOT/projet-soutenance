@@ -115,6 +115,11 @@
                     <span id="nbSelection">0</span> inscription(s) sélectionnée(s)
                 </strong>
 
+                {{-- Remise sur les inscriptions cochées (fenêtre « Remise groupée ») --}}
+                <button type="button" class="btn btn-warning" id="remiseSelection">
+                    <i class="ri-percent-line me-1"></i>Appliquer une remise
+                </button>
+
                 <button type="button" class="btn btn-danger" id="supprimerSelection">
                     <i class="ri-delete-bin-line me-1"></i>Supprimer
                 </button>
@@ -364,6 +369,9 @@
                                             data-payee="{{ $payee ? '1' : '' }}"
                                             data-remise="{{ $inscription->remise_pourcentage }}"
                                             data-remise-motif="{{ $inscription->remise_motif }}"
+                                            {{-- Aperçu du prix : prix AVANT remise (promotion figée comprise) et cette promotion --}}
+                                            data-prix-avant-remise="{{ \App\Support\Tarification::avantRemise((float) $montant, $inscription->remise_pourcentage) }}"
+                                            data-promo="{{ $inscription->promo_pourcentage }}"
                                             data-soldee="{{ $inscription->estSoldee() ? '1' : '' }}"
                                             data-bloque="{{ $inscription->classe->etat !== 'a_venir' ? '1' : '' }}">
                                         <i class="ri-edit-line"></i>
@@ -431,6 +439,24 @@
                 <dt class="col-sm-4">Inscrit le</dt>
                 <dd class="col-sm-8">{{ \Carbon\Carbon::parse($inscription->date_inscription)->format('d/m/Y') }}</dd>
 
+                {{-- Promotion du cours figée à l'inscription, puis remise accordée à cette inscription --}}
+                @if ($inscription->promo_pourcentage)
+                    <dt class="col-sm-4">Promotion</dt>
+                    <dd class="col-sm-8">-{{ $inscription->promo_pourcentage }} % (promotion du cours au moment de l'inscription)</dd>
+                @endif
+
+                <dt class="col-sm-4">Remise</dt>
+                <dd class="col-sm-8">
+                    @if ($inscription->remise_pourcentage)
+                        <span class="badge bg-warning-subtle text-warning fs-12">-{{ $inscription->remise_pourcentage }} %</span>
+                        @if ($inscription->remise_motif)
+                            <span class="text-muted ms-1">{{ $inscription->remise_motif }}</span>
+                        @endif
+                    @else
+                        <span class="text-muted">Aucune remise</span>
+                    @endif
+                </dd>
+
                 <dt class="col-sm-4">Paiement</dt>
                 <dd class="col-sm-8">
                     @if ($payee)
@@ -440,7 +466,7 @@
                             (reste {{ $fcfa($inscription->paiement->reste_a_payer) }})
                         @endif
                         · {{ $inscription->paiement->libelle_mode }}
-                        le {{ $inscription->paiement->created_at->format('d/m/Y H:i') }}
+                        le {{ $inscription->paiement->created_at->heureLocale()->format('d/m/Y H:i') }}
                         @if ($inscription->paiement->reference)
                             <div class="text-muted">Référence : {{ $inscription->paiement->reference }}</div>
                         @endif
@@ -554,6 +580,48 @@
     </div>
 </div>
 
+{{-- ===== Remise sur les inscriptions cochées ===== --}}
+<div class="modal fade" id="modalRemiseGroupee" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formRemiseGroupee" method="POST" action="{{ route('admin.inscriptions.remise-multiple') }}">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title">Remise sur <span id="nbRemiseGroupee">0</span> inscription(s)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label for="remiseGroupeePourcentage" class="form-label">Remise (%)</label>
+                            <input type="number" name="remise_pourcentage" id="remiseGroupeePourcentage" min="1" max="99" step="1"
+                                   class="form-control" placeholder="Aucune">
+                        </div>
+                        <div class="col-8">
+                            <label for="remiseGroupeeMotif" class="form-label">Motif (facultatif)</label>
+                            <input type="text" name="remise_motif" id="remiseGroupeeMotif" maxlength="150"
+                                   class="form-control" placeholder="Ex. groupe, partenaire…">
+                        </div>
+                    </div>
+                    <div class="text-danger fs-13 mt-2 d-none" id="remiseGroupeeErreur"></div>
+                    <ul class="text-muted fs-13 mt-3 mb-0 ps-3">
+                        <li>Laissez le pourcentage vide pour <strong>retirer</strong> la remise des inscriptions cochées.</li>
+                        <li>Ignorées (avec leur motif) : inscriptions payées en totalité, classes d'entreprise,
+                            et paiements partiels dont le nouveau prix passerait sous le montant déjà versé.</li>
+                        <li>Paiement partiel : le reste à payer est recalculé.</li>
+                    </ul>
+                    {{-- Identifiants des inscriptions cochées, ajoutés en JavaScript à l'envoi --}}
+                    <div id="remiseGroupeeIds"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning"><i class="ri-check-line me-1"></i>Appliquer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {{-- ===== Fenêtre « Créer / Modifier » ===== --}}
 <div class="modal fade" id="modalInscription" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
@@ -590,19 +658,44 @@
                         <div class="form-control-plaintext fw-medium py-0" id="utilisateurFixe"></div>
                     </div>
 
+                    @php
+                        // Cours proposés à la création : ceux qui ont au moins une classe en cours ou à venir
+                        $coursCreation = $classesForm->where('etat', '!=', 'terminee')
+                            ->pluck('cours')->unique('id')->sortBy('titre', SORT_NATURAL | SORT_FLAG_CASE);
+                    @endphp
+                    {{-- Création seulement : choisir d'abord un cours limite la liste des classes à ce cours.
+                         Aucun cours choisi = toutes les classes en cours et à venir. (Champ non envoyé.) --}}
+                    <div class="mb-3" id="blocCours">
+                        <label for="champCours" class="form-label">Cours</label>
+                        <select id="champCours" class="form-select">
+                            <option value="">— Tous les cours —</option>
+                            @foreach ($coursCreation as $unCours)
+                                <option value="{{ $unCours->id }}">{{ $unCours->titre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     <div class="mb-3">
                         <label for="champClasse" class="form-label">Classe</label>
                         <select name="classe_id" id="champClasse" class="form-select" required>
                             <option value="">— Choisir —</option>
                             @foreach ($classesForm as $uneClasse)
+                                @php
+                                    // Tarif de la classe : entreprise pour une classe de session, sinon particulier
+                                    $tarifClasse = $uneClasse->session_id ? 'entreprise' : 'particulier';
+                                @endphp
                                 <option value="{{ $uneClasse->id }}"
                                         data-cours="{{ $uneClasse->cours_id }}"
                                         data-entreprise="{{ $uneClasse->session_id ? '1' : '' }}"
                                         data-pleine="{{ $uneClasse->inscriptions_count >= $uneClasse->capacite_max ? '1' : '' }}"
+                                        {{-- terminée ou fermée : jamais proposée à la création (seulement comme classe actuelle) --}}
+                                        data-terminee="{{ $uneClasse->etat === 'terminee' ? '1' : '' }}"
+                                        data-prix="{{ $uneClasse->cours->prixCatalogue($tarifClasse) }}"
+                                        data-promo="{{ $uneClasse->cours->promoPourcentage() }}"
                                         @selected((string) old('classe_id') === (string) $uneClasse->id)>
                                     {{ $uneClasse->cours->titre }} — {{ $uneClasse->nom }}
                                     (début {{ $uneClasse->date_debut->format('d/m/Y') }},
-                                    {{ $uneClasse->inscriptions_count }}/{{ $uneClasse->capacite_max }})
+                                    {{ $uneClasse->inscriptions_count }}/{{ $uneClasse->capacite_max }}){{ $uneClasse->etat === 'en_cours' ? ' — en cours' : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -612,8 +705,8 @@
                     <div class="mb-0">
                         <label for="champDate" class="form-label">Date d'inscription</label>
                         <input type="date" name="date_inscription" id="champDate" class="form-control"
-                               max="{{ today()->toDateString() }}"
-                               value="{{ old('date_inscription', today()->toDateString()) }}" required>
+                               max="{{ now()->heureLocale()->toDateString() }}"
+                               value="{{ old('date_inscription', now()->heureLocale()->toDateString()) }}" required>
                     </div>
 
                     {{-- Remise (facultative) sur CETTE inscription, en plus de la promotion éventuelle du cours.
@@ -635,6 +728,29 @@
                         @enderror
                         <div class="col-12 form-text d-none" id="noteRemise">
                             Inscription déjà payée : la remise ne peut plus être modifiée.
+                        </div>
+
+                        {{-- Aperçu du prix : prix du cours, promotion éventuelle, puis prix après la remise saisie
+                             (rempli en JavaScript dès qu'une classe est choisie ou que la remise change) --}}
+                        <div class="col-12 mt-2 d-none" id="apercuPrix">
+                            <div class="border rounded bg-light-subtle px-3 py-2 fs-13">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted" id="apercuLibelleBase">Prix du cours</span>
+                                    <span id="apercuBase"></span>
+                                </div>
+                                <div class="d-flex justify-content-between text-danger d-none" id="apercuLignePromo">
+                                    <span id="apercuLibellePromo"></span>
+                                    <span id="apercuPromo"></span>
+                                </div>
+                                <div class="d-flex justify-content-between text-success d-none" id="apercuLigneRemise">
+                                    <span id="apercuLibelleRemise"></span>
+                                    <span id="apercuRemise"></span>
+                                </div>
+                                <div class="d-flex justify-content-between fw-semibold border-top mt-1 pt-1">
+                                    <span>Prix à payer</span>
+                                    <span id="apercuTotal"></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -666,7 +782,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const urlAjout = @json(route('admin.inscriptions.store'));
-    const aujourdhui = @json(today()->toDateString());
+    const aujourdhui = @json(now()->heureLocale()->toDateString());   // date du jour dans le fuseau de l'admin
     const modeAvecErreur = @json($modeAvecErreur);
 
     const modalInscription = document.getElementById('modalInscription');
@@ -706,7 +822,100 @@ document.addEventListener('DOMContentLoaded', function () {
         champ('formGroupe').submit();
     });
 
+    // Remise groupée : la fenêtre reçoit les inscriptions cochées au moment de l'envoi
+    champ('remiseSelection').addEventListener('click', function () {
+        champ('nbRemiseGroupee').textContent = cases.filter(c => c.checked).length;
+        champ('remiseGroupeePourcentage').value = '';
+        champ('remiseGroupeeMotif').value = '';
+        champ('remiseGroupeeErreur').classList.add('d-none');
+        bootstrap.Modal.getOrCreateInstance(champ('modalRemiseGroupee')).show();
+    });
+    champ('formRemiseGroupee').addEventListener('submit', function (e) {
+        const cochees = cases.filter(c => c.checked);
+        const valeur = champ('remiseGroupeePourcentage').value.trim();
+        const erreur = champ('remiseGroupeeErreur');
+        let message = '';
+        if (cochees.length === 0) {
+            message = 'Sélectionnez au moins une inscription.';
+        } else if (valeur !== '' && (!/^\d+$/.test(valeur) || +valeur < 1 || +valeur > 99)) {
+            message = 'La remise doit être un nombre entier entre 1 et 99 %.';
+        }
+        if (message) {
+            e.preventDefault();
+            erreur.textContent = message;
+            erreur.classList.remove('d-none');
+            return;
+        }
+        // Champs cachés ids[] : une ligne par inscription cochée (le serveur revérifie tout)
+        const conteneur = champ('remiseGroupeeIds');
+        conteneur.replaceChildren();
+        cochees.forEach(function (c) {
+            const cache = document.createElement('input');
+            cache.type = 'hidden';
+            cache.name = 'ids[]';
+            cache.value = c.value;
+            conteneur.appendChild(cache);
+        });
+    });
+
     majSelection();
+
+    // ------------------------------------------------------------------
+    // Aperçu du prix dans la fenêtre Créer / Modifier : prix du cours, promotion, remise saisie
+    // (même arrondi que le serveur : au franc, jamais moins de 1 fcfa)
+    // ------------------------------------------------------------------
+    const fcfa = n => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') + ' FCFA';
+    function appliquer(prix, p) {
+        p = parseInt(p, 10) || 0;
+        if (p <= 0 || p > 99) return prix;
+        const reduit = Math.round(prix * (100 - p) / 100);
+        return prix > 0 ? Math.max(1, reduit) : prix;
+    }
+    let apercuModif = null;   // en modification : { classe, prixAvantRemise, promo } de l'inscription
+
+    function majApercuPrix() {
+        const bloc = champ('apercuPrix');
+        const option = champ('champClasse').selectedOptions[0];
+        if (!option || !option.value) { bloc.classList.add('d-none'); return; }
+
+        const entreprise = option.dataset.entreprise === '1';
+        const remiseSaisie = champ('champRemise').value.trim();
+        const remise = entreprise ? 0 : (parseInt(remiseSaisie, 10) || 0);
+        const remiseValide = remise >= 1 && remise <= 99;
+        let base, promo, avantRemise;
+
+        if (apercuModif && option.value === apercuModif.classe) {
+            // Inscription existante, même classe : prix figé (promotion du jour de l'inscription)
+            promo = parseInt(apercuModif.promo, 10) || 0;
+            avantRemise = parseFloat(apercuModif.prixAvantRemise) || 0;
+            base = null;   // prix du catalogue d'origine non affiché : la promotion est déjà comprise
+        } else {
+            // Nouvelle inscription (ou changement de classe) : prix du catalogue et promotion en cours
+            base = parseFloat(option.dataset.prix) || 0;
+            promo = parseInt(option.dataset.promo, 10) || 0;
+            avantRemise = appliquer(base, promo);
+        }
+
+        champ('apercuLibelleBase').textContent = base === null
+            ? 'Prix de la formation' + (promo ? ' (promotion comprise)' : '')
+            : 'Prix du cours' + (entreprise ? ' (tarif entreprise)' : '');
+        champ('apercuBase').textContent = fcfa(base === null ? avantRemise : base);
+
+        const lignePromo = champ('apercuLignePromo');
+        lignePromo.classList.toggle('d-none', !(promo && base !== null));
+        champ('apercuLibellePromo').textContent = 'Promotion du cours (-' + promo + ' %)';
+        champ('apercuPromo').textContent = fcfa(avantRemise);
+
+        const ligneRemise = champ('apercuLigneRemise');
+        const total = remiseValide ? appliquer(avantRemise, remise) : avantRemise;
+        ligneRemise.classList.toggle('d-none', !remiseValide);
+        champ('apercuLibelleRemise').textContent = 'Remise (-' + remise + ' %)';
+        champ('apercuRemise').textContent = '-' + fcfa(avantRemise - total);
+
+        champ('apercuTotal').textContent = fcfa(total);
+        bloc.classList.remove('d-none');
+    }
+    champ('champRemise').addEventListener('input', majApercuPrix);
 
     // Préparation du formulaire d'ajout ou de modification
     function preparer(mode) {
@@ -746,18 +955,35 @@ document.addEventListener('DOMContentLoaded', function () {
             ? 'Inscription payée en totalité : la remise ne peut plus être modifiée.'
             : 'Paiement partiel : le reste à payer sera recalculé avec la remise.';
         champ('noteRemise').classList.toggle('d-none', classeEntreprise || etatRemise === '');
+        majApercuPrix();
     }
     champ('champClasse').addEventListener('change', majModePaiement);
 
-    // Filtrage des classes disponibles
+    // Filtrage des classes disponibles (classes en cours et à venir) :
+    //  - terminée ou fermée : jamais proposée, sauf si c'est la classe actuelle de l'inscription modifiée ;
+    //  - pleine             : grisée, sauf la classe actuelle ;
+    //  - autre cours        : cachée quand un cours est choisi (création) ou imposé (inscription payée).
     function filtrerClasses(classeActuelle, coursImpose) {
         optionsClasse.forEach(function (o) {
-            const pleine = o.dataset.pleine === '1' && o.value !== classeActuelle;
+            const actuelle = o.value === classeActuelle;
+            const terminee = o.dataset.terminee === '1' && !actuelle;
+            const pleine = o.dataset.pleine === '1' && !actuelle;
             const autreCours = coursImpose && o.dataset.cours !== coursImpose;
-            o.disabled = pleine || autreCours;
-            o.hidden = autreCours;
+            o.disabled = terminee || pleine || autreCours;
+            o.hidden = terminee || autreCours;
         });
+        // La classe choisie n'est plus proposée (autre cours) : on la retire
+        const choisie = champ('champClasse').selectedOptions[0];
+        if (choisie && choisie.value && choisie.hidden) {
+            champ('champClasse').value = '';
+        }
     }
+
+    // Choix du cours (création) : seules les classes de ce cours restent proposées
+    champ('champCours').addEventListener('change', function () {
+        filtrerClasses(null, this.value || null);
+        majModePaiement();
+    });
 
     // Ouverture de la fenêtre de création ou de modification
     modalInscription.addEventListener('show.bs.modal', function (e) {
@@ -770,7 +996,12 @@ document.addEventListener('DOMContentLoaded', function () {
         preparer(d.mode);
         note.classList.add('d-none');
 
+        // Le choix du cours n'existe qu'à la création
+        champ('blocCours').classList.toggle('d-none', d.mode === 'modif');
+        champ('champCours').value = '';
+
         if (d.mode === 'modif') {
+            apercuModif = { classe: d.classe, prixAvantRemise: d.prixAvantRemise, promo: d.promo };
             champ('champAction').value = d.action;
             form.action = d.action;
             filtrerClasses(d.classe, d.payee ? d.cours : null);
@@ -789,6 +1020,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 note.classList.remove('d-none');
             }
         } else {
+            apercuModif = null;
             champ('champAction').value = urlAjout;
             form.action = urlAjout;
             filtrerClasses(null, null);
@@ -807,7 +1039,16 @@ document.addEventListener('DOMContentLoaded', function () {
     // Réouverture de la fenêtre après une erreur de validation
     if (modeAvecErreur) {
         preparer(modeAvecErreur);
-        filtrerClasses(null, null);
+        champ('blocCours').classList.toggle('d-none', modeAvecErreur === 'modif');
+        if (modeAvecErreur === 'modif') {
+            // Après une erreur en modification, la classe envoyée reste sélectionnable (classe actuelle)
+            filtrerClasses(champ('champClasse').value, null);
+        } else {
+            // Création : on remet le cours de la classe envoyée, et le filtre correspondant
+            const envoyee = champ('champClasse').selectedOptions[0];
+            champ('champCours').value = envoyee && envoyee.value ? envoyee.dataset.cours : '';
+            filtrerClasses(null, champ('champCours').value || null);
+        }
         form.action = champ('champAction').value || urlAjout;
         bootstrap.Modal.getOrCreateInstance(modalInscription).show();
     }

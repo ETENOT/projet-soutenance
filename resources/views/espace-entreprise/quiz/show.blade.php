@@ -102,9 +102,9 @@
                             $pourcentage = $bareme > 0 ? round($score / $bareme * 100, 1) : 0;
                         @endphp
                         <tr>
-                            <td>{{ \Illuminate\Support\Carbon::parse($tentative->date)->format('d/m/Y') }}</td>
-                            {{-- heure_debut est « HH:MM:SS » : on garde « HH:MM » --}}
-                            <td>{{ \Illuminate\Support\Str::substr($tentative->heure_debut, 0, 5) }}</td>
+                            {{-- Date et heure du début, dans le fuseau horaire de la personne qui consulte --}}
+                            <td>{{ $tentative->debutLocal()->format('d/m/Y') }}</td>
+                            <td>{{ $tentative->debutLocal()->format('H:i') }}</td>
                             {{-- Rouge sous la moyenne, vert sinon --}}
                             <td class="fw-semibold {{ $pourcentage < 50 ? 'text-danger' : 'text-success' }}">{{ $score }} / {{ $bareme }}</td>
                             <td style="min-width: 160px;">

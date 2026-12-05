@@ -121,7 +121,7 @@ class Inscription extends Model
         // Toute inscription à une classe de SESSION est rattachée à l'entreprise de la session,
         // quel que soit l'écran admin utilisé. Les inscriptions personnelles gardent null.
         static::creating(function (Inscription $inscription) {
-            $classe = $inscription->classe_id ? Classe::with('session')->find($inscription->classe_id) : null;
+            $classe = $inscription->classe_id ? Classe::with('session', 'cours')->find($inscription->classe_id) : null;
 
             // Filet de sécurité, quel que soit l'écran : une classe de session n'accepte que
             // les membres de l'entreprise de la session
@@ -131,6 +131,12 @@ class Inscription extends Model
 
             if ($inscription->via_entreprise_id === null) {
                 $inscription->via_entreprise_id = $classe?->session?->entreprise_id;
+            }
+
+            // Promotion FIGÉE au moment de l'inscription : si la promo se termine avant le paiement,
+            // le stagiaire garde le prix promotionnel affiché quand il s'est inscrit (NULL = aucune promo)
+            if ($inscription->promo_pourcentage === null && $classe?->cours) {
+                $inscription->promo_pourcentage = $classe->cours->promoPourcentage() ?: null;
             }
         });
     }

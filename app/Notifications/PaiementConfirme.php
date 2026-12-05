@@ -82,7 +82,7 @@ class PaiementConfirme extends Notification
                 . ' fcfa pour « ' . $classe->cours->titre . ' » (' . $classe->nom . ').')
 
             // libelle_mode est l'accesseur défini dans le modèle Paiement
-            // (ex. "Airtel Money" ou "Paiement direct (comptoir)").
+            // (ex. "Mobile Money" ou "Paiement direct (comptoir)").
             ->line('Moyen de paiement : ' . $this->paiement->libelle_mode . '.');
 
         // La référence n'existe que pour un paiement en ligne (elle est vide au comptoir).

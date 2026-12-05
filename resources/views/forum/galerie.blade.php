@@ -45,7 +45,7 @@
                     @php $urlPhoto = route('forum.photo', [$message->classe_id, $message->id]); @endphp
                     <a href="{{ $urlPhoto }}" class="js-photo"
                        data-src="{{ $urlPhoto }}" data-video="{{ $message->est_video ? '1' : '0' }}"
-                       data-legende="{{ $message->classe->cours?->titre }} · {{ $message->classe->nom }} · {{ $message->user->name }} · {{ $message->created_at->format('d/m/Y H:i') }}">
+                       data-legende="{{ $message->classe->cours?->titre }} · {{ $message->classe->nom }} · {{ $message->user->name }} · {{ $message->created_at->heureLocale()->format('d/m/Y H:i') }}">
                         @if ($message->est_video)
                             {{-- Vidéo : 1re image comme vignette + pastille « lecture » --}}
                             <div class="position-relative">
@@ -63,7 +63,7 @@
                     <div class="card-body p-2">
                         <p class="mb-0 fs-12 text-truncate fw-medium">{{ $message->classe->cours?->titre }} · {{ $message->classe->nom }}</p>
                         <p class="mb-0 fs-12 text-muted text-truncate">
-                            {{ $message->user->name }} · {{ $message->created_at->format('d/m/Y') }}
+                            {{ $message->user->name }} · {{ $message->created_at->heureLocale()->format('d/m/Y') }}
                         </p>
                         {{-- Retour au forum de la classe --}}
                         <a href="{{ route('forum.show', $message->classe_id) }}" class="fs-12">Voir dans le forum</a>

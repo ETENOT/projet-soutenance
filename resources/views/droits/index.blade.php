@@ -207,7 +207,7 @@
             <dd class="col-sm-8">{{ $admin->libelleProfilAdmin() }}</dd>
 
             <dt class="col-sm-4 text-muted fw-normal">Créé le</dt>
-            <dd class="col-sm-8 mb-0">{{ $admin->created_at?->format('d/m/Y') }}</dd>
+            <dd class="col-sm-8 mb-0">{{ $admin->created_at?->heureLocale()->format('d/m/Y') }}</dd>
         </dl>
 
         <table class="table table-sm align-middle mb-0">

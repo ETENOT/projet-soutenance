@@ -240,7 +240,10 @@
                                                 class="form-control"
                                                 id="avatarInput"
                                                 name="avatar"
-                                                accept="image/*"
+                                                {{-- mêmes limites que le serveur (HomeController : jpg, jpeg, png, 1 Mo) --}}
+                                                accept=".jpg,.jpeg,.png"
+                                                data-extensions="jpg,jpeg,png"
+                                                data-taille-max-ko="1024"
                                             >
 
                                         </div>

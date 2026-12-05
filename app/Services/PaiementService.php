@@ -57,9 +57,9 @@ class PaiementService
         Inscription $inscription,
         string $mode,
         ?string $reference,
-        ?string $operateurTransactionId = null,   // identifiant de l'opération chez Airtel Money
-        ?string $operateurStatut = null,          // code final Airtel (TS = réussi)
-        ?string $operateurResultat = null,        // message renvoyé par Airtel
+        ?string $operateurTransactionId = null,   // identifiant de l'opération chez PVit (Airtel Money ou Moov Money)
+        ?string $operateurStatut = null,          // statut final renvoyé par PVit
+        ?string $operateurResultat = null,        // message renvoyé par PVit
         ?float $montantVerse = null
     ): ?Paiement {
         return DB::transaction(function () use (
@@ -265,11 +265,11 @@ class PaiementService
         // Inscription faite via une entreprise (classe de session) : tarif entreprise
         // (avec la promotion du cours, mais jamais de remise individuelle)
         if ($inscription->via_entreprise_id) {
-            return $inscription->classe->cours->prixAvecPromo('entreprise');
+            return $inscription->classe->cours->prixAvecPromo('entreprise', $inscription->promo_pourcentage ?? 0);
         }
 
         // Inscription personnelle : la remise accordée à CETTE inscription s'ajoute à la promotion du cours
-        return $this->montantPour($inscription->classe, $inscription->user, $inscription->remise_pourcentage);
+        return $this->montantPour($inscription->classe, $inscription->user, $inscription->remise_pourcentage, $inscription->promo_pourcentage ?? 0);
     }
 
     /**
@@ -283,13 +283,14 @@ class PaiementService
      *      (les deux se cumulent). Jamais de remise sur une classe de session : l'entreprise
      *      est facturée au tarif entreprise.
      */
-    public function montantPour(Classe $classe, User $user, ?int $remise = null): float
+    public function montantPour(Classe $classe, User $user, ?int $remise = null, ?int $promo = null): float
     {
         $classe->loadMissing('cours');
         $user->loadMissing('role');
 
         $tarifEntreprise = $user->role?->nom === 'entreprise' || $classe->session_id;
-        $prix = $classe->cours->prixAvecPromo($tarifEntreprise ? 'entreprise' : 'particulier');
+        // $promo : promotion figée sur l'inscription (0 = aucune) ; null = promotion en cours aujourd'hui
+        $prix = $classe->cours->prixAvecPromo($tarifEntreprise ? 'entreprise' : 'particulier', $promo);
 
         return $classe->session_id ? $prix : Tarification::appliquer($prix, $remise);
     }
@@ -303,6 +304,12 @@ class PaiementService
      */
     public function erreurRemise(Inscription $inscription, ?int $remise): ?string
     {
+        // Classe d'entreprise (session) : facturée à l'entreprise au tarif entreprise, jamais de remise individuelle
+        $inscription->loadMissing('classe', 'paiement');
+        if ($inscription->via_entreprise_id || $inscription->classe?->estDeSession()) {
+            return "Classe d'entreprise : la formation est réglée par l'entreprise, pas de remise individuelle.";
+        }
+
         $paiement = $inscription->paiement;
 
         // Rien n'est payé : aucune contrainte
@@ -348,6 +355,63 @@ class PaiementService
                 $inscription->paiement->update(['montant_total' => $nouveauTotal]);
             }
         });
+    }
+
+    /**
+     * Remise appliquée à PLUSIEURS inscriptions d'un coup (gestion des inscriptions et gestion des classes).
+     * Chaque inscription est contrôlée séparément avec erreurRemise() : celles qui passent reçoivent la remise,
+     * les autres sont ignorées avec leur motif (payée en totalité, classe d'entreprise, prix inférieur au versé…).
+     * $remise null = retirer la remise.
+     *
+     * Rend ['appliquees' => nombre, 'inchangees' => nombre, 'ignorees' => ['Nom : motif', ...]].
+     */
+    public function appliquerRemiseGroupee(iterable $inscriptions, ?int $remise, ?string $motif): array
+    {
+        $motif = $remise ? ($motif ?: null) : null;   // pas de remise = pas de motif
+        $resultat = ['appliquees' => 0, 'inchangees' => 0, 'ignorees' => []];
+
+        foreach ($inscriptions as $inscription) {
+            $inscription->loadMissing('user', 'classe', 'paiement');
+            $nom = $inscription->user?->name ?? 'Compte supprimé';
+
+            // Déjà exactement cette remise (et ce motif) : rien à faire, pas une erreur
+            if ((int) $inscription->remise_pourcentage === (int) $remise && $inscription->remise_motif === $motif) {
+                $resultat['inchangees']++;
+                continue;
+            }
+
+            if ($erreur = $this->erreurRemise($inscription, $remise)) {
+                $resultat['ignorees'][] = $nom . ' : ' . $erreur;
+                continue;
+            }
+
+            $this->appliquerRemise($inscription, $remise, $motif);
+            $resultat['appliquees']++;
+        }
+
+        return $resultat;
+    }
+
+    /**
+     * Messages flash (succès / erreur) du résultat de appliquerRemiseGroupee(), communs aux deux pages.
+     * Rend ['success' => ?string, 'error' => ?string].
+     */
+    public function messagesRemiseGroupee(array $resultat, ?int $remise): array
+    {
+        $action = $remise ? "remise de {$remise} % appliquée" : 'remise retirée';
+
+        $succes = $resultat['appliquees'] > 0
+            ? ucfirst($action) . ' à ' . $resultat['appliquees'] . ' inscription(s).'
+            : null;
+        if ($resultat['inchangees'] > 0) {
+            $succes = trim(($succes ?? '') . ' ' . $resultat['inchangees'] . ' inscription(s) avaient déjà cette remise.');
+        }
+
+        $erreur = $resultat['ignorees']
+            ? count($resultat['ignorees']) . ' inscription(s) ignorée(s) — ' . implode(' ; ', $resultat['ignorees'])
+            : null;
+
+        return ['success' => $succes, 'error' => $erreur];
     }
 
     // Nouveau total d'une inscription qui a un paiement : prix figé avant remise, puis nouvelle remise

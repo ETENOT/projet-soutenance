@@ -26,7 +26,7 @@
                 <h5 class="mb-1">{{ $stagiaire->name }}</h5>
                 <p class="text-muted mb-0 fs-12">
                     {{ $stagiaire->email }} · Quiz « {{ $cours->titre }} » du
-                    {{ \Carbon\Carbon::parse($quiz->date)->format('d/m/Y') }}
+                    {{ $quiz->debutLocal()->format('d/m/Y') }}
                 </p>
             </div>
             <span class="badge fs-5 bg-{{ $reussi ? 'success' : 'danger' }}-subtle text-{{ $reussi ? 'success' : 'danger' }}">
