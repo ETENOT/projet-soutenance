@@ -91,8 +91,13 @@ class PresenceController extends FormateurController
             }
         });
 
+        $parametres = ['classe' => $classe, 'date' => $data['date_seance']];
+        if ($request->boolean('fenetre')) {
+            $parametres['fenetre'] = 1;
+        }
+
         return redirect()
-            ->route('presences.formateur.edit', ['classe' => $classe, 'date' => $data['date_seance']])
+            ->route('presences.formateur.edit', $parametres)
             ->with('success', 'Feuille de présence enregistrée.');
     }
 
@@ -124,8 +129,13 @@ class PresenceController extends FormateurController
         $classe->synchroniserJoursExclus($dates);
 
         // On revient sur le même jour de la feuille (le recap affiche déjà le nouveau dénominateur)
+        $parametres = ['classe' => $classe, 'date' => $data['date'] ?? null];
+        if ($request->boolean('fenetre')) {
+            $parametres['fenetre'] = 1;
+        }
+
         return redirect()
-            ->route('presences.formateur.edit', ['classe' => $classe, 'date' => $data['date'] ?? null])
+            ->route('presences.formateur.edit', $parametres)
             ->with('success', 'Jours non comptabilisés enregistrés : les taux de présence sont recalculés.');
     }
 }

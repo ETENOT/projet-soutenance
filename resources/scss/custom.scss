@@ -1176,12 +1176,13 @@ html[data-sidebar="dark"] {
 
     thead th {
         &:nth-child(1) { width: 4%; }
-        &:nth-child(2) { width: 18%; }
-        &:nth-child(3) { width: 18%; }
-        &:nth-child(4) { width: 15%; }
-        &:nth-child(5) { width: 20%; }
-        &:nth-child(6) { width: 11%; }
-        &:nth-child(7) { width: 14%; }
+        &:nth-child(2) { width: 15%; }
+        &:nth-child(3) { width: 15%; }
+        &:nth-child(4) { width: 14%; }
+        &:nth-child(5) { width: 15%; }
+        &:nth-child(6) { width: 10%; }
+        &:nth-child(7) { width: 12%; }
+        &:nth-child(8) { width: 15%; }
     }
 
     .classe-dates,
@@ -1736,4 +1737,41 @@ html[data-sidebar="dark"] {
 .nv-contact-band {
     border: 1px solid rgba($nv-red, 0.25);
     background: rgba($nv-red, 0.06);
+}
+
+// ===== Espace formateur : liste « Mes classes » (mêmes règles que .table-classes de l'admin) =====
+// Largeurs des colonnes : cours, classe, période, statut, inscrits, actions
+.table-classes-formateur {
+    table-layout: fixed;
+    width: 100%;
+
+    th,
+    td {
+        padding: .55rem .45rem;
+        overflow-wrap: anywhere;
+    }
+
+    thead th {
+        &:nth-child(1) { width: 24%; }
+        &:nth-child(2) { width: 21%; }
+        &:nth-child(3) { width: 21%; }
+        &:nth-child(4) { width: 12%; }
+        &:nth-child(5) { width: 10%; }
+        &:nth-child(6) { width: 12%; }
+    }
+
+    .classe-dates,
+    .classe-actions {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .table-classes-formateur {
+        font-size: .875rem;
+
+        .classe-dates {
+            white-space: normal;
+        }
+    }
 }

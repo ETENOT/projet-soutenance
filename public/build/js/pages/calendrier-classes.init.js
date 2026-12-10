@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return jour.getFullYear() + '-' + mois + '-' + numero;
     }
 
+    // Couleur d'une classe selon son état (jaune-orangé = à venir, vert = en cours, rouge = ma classe).
     // Couleur d'une classe : bleu = ma classe, jaune-orangé = à venir, vert = en cours, rouge = terminée.
     function couleurs(classNames) {
         let couleur = '#f59f00';

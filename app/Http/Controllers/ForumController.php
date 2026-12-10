@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Classe;
 use App\Models\MessageForum;
 use App\Models\User;
+use App\Support\NomFichier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Models\ForumLecture;
+use RuntimeException;
 
 
 // Forum de discussion d'une classe (type groupe WhatsApp).
@@ -198,9 +200,15 @@ class ForumController extends Controller
         }
 
         // Disque "local" = privé : la photo n'est lisible que via ForumController::photo (membres uniquement)
-        $chemin = $request->hasFile('photo')
-            ? $request->file('photo')->store('forum/' . $classe->id, 'local')
-            : null;
+        $chemin = null;
+        if ($request->hasFile('photo')) {
+            $fichier = $request->file('photo');
+            $chemin = $fichier->storeAs('forum/' . $classe->id, NomFichier::pourStockage($fichier), 'local');
+
+            if ($chemin === false) {
+                throw new RuntimeException("Le fichier du message n'a pas pu être enregistré.");
+            }
+        }
 
         $message = MessageForum::create([
             'classe_id' => $classe->id,

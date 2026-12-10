@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Classe;
 use App\Models\Cours;
 use App\Models\CoursResource;
+use App\Support\NomFichier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 
 class CoursResourceController extends Controller
@@ -107,7 +107,7 @@ class CoursResourceController extends Controller
             $this->verifierExtension($extension, self::EXTENSIONS_DOCUMENTS, 'document');
 
             // Les fichiers restent privés et ne sont servis qu'après vérification des droits.
-            $chemin = $this->stockerFichier($fichier, $cours, $data['titre'], $extension);
+            $chemin = $this->stockerFichier($fichier, $cours);
 
             CoursResource::create([
                 'cours_id' => $cours->id,
@@ -120,7 +120,7 @@ class CoursResourceController extends Controller
             ]);
 
             return redirect()
-                ->to($this->urlRetour($cours))
+                ->to($this->urlRetour($cours, $request->boolean('fenetre')))
                 ->with('success', 'Document ajouté avec succès.');
         }
 
@@ -159,7 +159,7 @@ class CoursResourceController extends Controller
 
                 $this->verifierExtension($extension, self::EXTENSIONS_VIDEOS, 'vidéo');
 
-                $chemin = $this->stockerFichier($fichier, $cours, $data['titre'], $extension);
+                $chemin = $this->stockerFichier($fichier, $cours);
 
                 CoursResource::create([
                     'cours_id' => $cours->id,
@@ -172,7 +172,7 @@ class CoursResourceController extends Controller
                 ]);
 
                 return redirect()
-                    ->to($this->urlRetour($cours))
+                    ->to($this->urlRetour($cours, $request->boolean('fenetre')))
                     ->with('success', 'Vidéo ajoutée avec succès.');
             }
 
@@ -203,7 +203,7 @@ class CoursResourceController extends Controller
                 ]);
 
                 return redirect()
-                    ->to($this->urlRetour($cours))
+                    ->to($this->urlRetour($cours, $request->boolean('fenetre')))
                     ->with('success','Vidéo externe ajoutée avec succès.'
                     );
             }
@@ -228,7 +228,7 @@ class CoursResourceController extends Controller
             ]);
 
             return redirect()
-                ->to($this->urlRetour($cours))
+                ->to($this->urlRetour($cours, $request->boolean('fenetre')))
                 ->with('success', 'Lien ajouté avec succès.');
         }
 
@@ -331,11 +331,16 @@ class CoursResourceController extends Controller
      * Où renvoyer l'utilisateur après un dépôt/suppression :
      * l'admin retourne sur la gestion des contenus, le formateur sur sa page de supports.
      */
-    private function urlRetour(Cours $cours): string
+    private function urlRetour(Cours $cours, bool $fenetre = false): string
     {
-        return Auth::user()->role?->nom === 'formateur'
-            ? route('cours.resources.formateur.index', $cours)
-            : route('admin.cours.contenus', $cours);
+        if (Auth::user()->role?->nom === 'formateur') {
+            return route(
+                'cours.resources.formateur.index',
+                $fenetre ? ['cours' => $cours, 'fenetre' => 1] : $cours
+            );
+        }
+
+        return route('admin.cours.contenus', $cours);
     }
 
     /**
@@ -343,17 +348,11 @@ class CoursResourceController extends Controller
      */
     private function stockerFichier(
         UploadedFile $fichier,
-        Cours $cours,
-        string $titre,
-        string $extension
+        Cours $cours
     ): string {
-        $nomFichier = (Str::slug($titre) ?: 'ressource')
-            . '-' . Str::random(8)
-            . '.' . $extension;
-
         $chemin = $fichier->storeAs(
             'cours_resources/' . $cours->id,
-            $nomFichier,
+            NomFichier::pourStockage($fichier),
             'local'
         );
 

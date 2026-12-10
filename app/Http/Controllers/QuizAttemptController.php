@@ -383,10 +383,14 @@ class QuizAttemptController extends Controller
         $data  = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
         $email = mb_strtolower(trim($data['email']));
 
-        // Adresse déjà inscrite : inutile de passer en anonyme, on l'envoie se connecter
+        // Adresse déjà inscrite : on reste sur la page et on explique clairement quoi faire
         if (User::where('email', $email)->exists()) {
-            return redirect()->route('login')
-                ->with('status', 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous pour passer le quiz.');
+            // Après la connexion, la personne revient directement au quiz de ce cours
+            $request->session()->put('url.intended', route('quiz.tentative.show', $cours));
+
+            return back()
+                ->withInput()
+                ->withErrors(['email' => 'Cette adresse e-mail est déjà utilisée par un compte. Connectez-vous pour passer le quiz, ou saisissez une autre adresse.']);
         }
 
         // Nouvelle adresse => nouvelle identité de visiteur (les anciennes tentatives sont abandonnées)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use Illuminate\Http\Request;
+use App\Support\Tarification;
 
 /**
  * Choix fait par l'administrateur dans la fenêtre « Mode de paiement » :
@@ -24,12 +25,19 @@ trait ChoixPaiementAdmin
     {
         $data = $request->validate([
             'type_paiement' => ['nullable', 'in:complet,partiel'],
-            'montant_partiel' => ['nullable', 'required_if:type_paiement,partiel', 'numeric', 'min:1'],
+            'montant_partiel' => [
+                'nullable',
+                'required_if:type_paiement,partiel',
+                'numeric',
+                'min:1',
+                'max:' . Tarification::MONTANT_MAX_FCFA,
+            ],
         ], [
             'type_paiement.in' => 'Choisissez « Paiement reçu » ou « Paiement partiel ».',
             'montant_partiel.required_if' => 'Indiquez la somme versée pour le paiement partiel.',
             'montant_partiel.numeric' => 'La somme versée doit être un nombre.',
             'montant_partiel.min' => 'La somme versée doit être d\'au moins 1 fcfa.',
+            'montant_partiel.max' => 'La somme versée ne peut pas dépasser 99 999 999 FCFA.',
         ]);
 
         return ($data['type_paiement'] ?? 'complet') === 'partiel'

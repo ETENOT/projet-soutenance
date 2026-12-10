@@ -58,6 +58,13 @@ return [
     'nullable' => '',
     'password' => 'Le mot de passe est incorrect.',
 
+    // Message précis pour les e-mails : valable partout sur la plateforme
+    'custom' => [
+        'email' => [
+            'unique' => 'Cette adresse e-mail est déjà utilisée par un autre compte de la plateforme.',
+        ],
+    ],
+
     'attributes' => [
         'name' => 'nom et prénom',
         'email' => 'adresse e-mail',

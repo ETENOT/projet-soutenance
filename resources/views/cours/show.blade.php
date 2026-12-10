@@ -11,6 +11,10 @@
 
 @section('content')
 
+@guest
+    @include('partials.navbar-public')
+@endguest
+
 @php
     $role = Auth::user()?->role?->nom;
 
@@ -40,20 +44,7 @@
     @endcomponent
 @endauth
 
-<div class="{{ Auth::check() ? 'container-fluid pb-4' : 'container pb-5' }}">
-
-    {{-- ===== Barre visiteur ===== --}}
-    @guest
-        <div class="d-flex justify-content-between align-items-center py-3 mb-3">
-            <a href="{{ url('/') }}">
-                <img src="{{ asset('images/logo_neovision.png') }}" alt="NEO VISION" height="40">
-            </a>
-            <div class="d-flex gap-2">
-                <a href="{{ route('cours.catalogue') }}" class="btn btn-outline-primary">Catalogue</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    @endguest
+<div class="{{ Auth::check() ? 'container-fluid pb-4' : 'container pt-3 pb-5' }}">
 
     {{-- ===== Présentation du cours + prix (côte à côte) ===== --}}
     <div class="row g-3">

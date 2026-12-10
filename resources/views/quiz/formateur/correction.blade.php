@@ -14,51 +14,40 @@
         @endslot
     @endcomponent
 
-    @php
-        $score = rtrim(rtrim(number_format($resultatQuiz->score, 2, ',', ''), '0'), ',');
-        $reussi = $quiz->bareme > 0 && ($resultatQuiz->score / $quiz->bareme) >= 0.5;
-    @endphp
+    <div class="container-fluid pb-4">
+        @include('classes.formateur._onglets', ['classe' => $classe, 'actif' => 'quiz'])
 
-    {{-- En-tête : stagiaire, quiz, note --}}
-    <div class="card">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
-                <h5 class="mb-1">{{ $stagiaire->name }}</h5>
-                <p class="text-muted mb-0 fs-12">
-                    {{ $stagiaire->email }} · Quiz « {{ $cours->titre }} » du
-                    {{ $quiz->debutLocal()->format('d/m/Y') }}
-                </p>
-            </div>
-            <span class="badge fs-5 bg-{{ $reussi ? 'success' : 'danger' }}-subtle text-{{ $reussi ? 'success' : 'danger' }}">
-                {{ $score }} / {{ $quiz->bareme }}
-            </span>
-        </div>
-    </div>
-
-    {{-- Une carte par question : bonne réponse en vert, réponse fausse du stagiaire en rouge --}}
-    @foreach ($reponses as $reponse)
-        <div class="card mb-3">
+        {{-- ===== Correction : bonne réponse en vert, réponse fausse du stagiaire en rouge ===== --}}
+        <div class="card border shadow-sm">
             <div class="card-body">
-                <p class="fw-semibold">{{ $loop->iteration }}. {{ $reponse->question->enonce }}</p>
+                @foreach ($reponses as $reponse)
+                    <div class="{{ $loop->last ? '' : 'border-bottom pb-3 mb-3' }}">
+                        <p class="fw-semibold mb-2">{{ $loop->iteration }}. {{ $reponse->question->enonce }}</p>
 
-                @foreach ($reponse->question->options as $option)
-                    @if ($option->est_correct)
-                        <div class="text-success fw-bold">✅ {{ $option->libelle }}</div>
-                    @elseif ($reponse->option_id === $option->id)
-                        <div class="text-danger fw-bold">❌ {{ $option->libelle }}</div>
-                    @else
-                        <div>{{ $option->libelle }}</div>
-                    @endif
+                        @foreach ($reponse->question->options as $option)
+                            @if ($option->est_correct)
+                                <div class="text-success fw-semibold">
+                                    <i class="ri-checkbox-circle-fill me-1 align-middle"></i>{{ $option->libelle }}
+                                </div>
+                            @elseif ($reponse->option_id === $option->id)
+                                <div class="text-danger fw-semibold">
+                                    <i class="ri-close-circle-fill me-1 align-middle"></i>{{ $option->libelle }}
+                                </div>
+                            @else
+                                <div class="text-muted ps-4">{{ $option->libelle }}</div>
+                            @endif
+                        @endforeach
+
+                        @if ($reponse->option_id === null)
+                            <small class="text-danger">Question sans réponse</small>
+                        @endif
+                    </div>
                 @endforeach
-
-                @if ($reponse->option_id === null)
-                    <small class="text-danger">Question sans réponse</small>
-                @endif
             </div>
         </div>
-    @endforeach
 
-    <a href="{{ route('quiz.formateur.index', $classe) }}" class="btn btn-outline-secondary">
-        Retour aux résultats
-    </a>
+        <a href="{{ route('quiz.formateur.index', $classe) }}" class="btn btn-outline-secondary mt-3">
+            <i class="ri-arrow-left-line me-1"></i>Retour aux résultats
+        </a>
+    </div>
 @endsection

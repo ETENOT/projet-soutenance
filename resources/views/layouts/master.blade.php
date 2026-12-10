@@ -103,6 +103,31 @@
     </div>
 
     <!-- JAVASCRIPT -->
+    {{-- Barre de chargement : visible dès qu'on clique un lien ou envoie un formulaire --}}
+    <div id="barreChargement" class="progress position-fixed top-0 start-0 w-100 d-none" style="height: 3px; z-index: 2000">
+        <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+    </div>
+    <script>
+        (function () {
+            const barre = document.getElementById('barreChargement');
+            const montrer = () => barre.classList.remove('d-none');
+            // Retour arrière du navigateur : on retire la barre
+            window.addEventListener('pageshow', () => barre.classList.add('d-none'));
+
+            document.addEventListener('click', function (e) {
+                const lien = e.target.closest('a[href]');
+                if (!lien || lien.target === '_blank' || lien.hasAttribute('download') || e.ctrlKey || e.metaKey) return;
+                const href = lien.getAttribute('href');
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || lien.dataset.bsToggle) return;
+                montrer();
+            });
+
+            document.addEventListener('submit', function (e) {
+                if (!e.defaultPrevented) montrer();
+            });
+        })();
+    </script>
+
     @include('layouts.vendor-scripts')
     {{-- Contrôle des fichiers choisis (extension, taille) avant l'envoi : pop-up d'erreur --}}
     @include('layouts.controle-fichiers')

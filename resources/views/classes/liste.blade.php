@@ -366,18 +366,19 @@
     {{-- ===== Tableau des classes ===== --}}
     <div class="card border shadow-sm">
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0 table-classes table-liste">
+            <table class="table table-sm table-hover align-middle mb-0 table-liste table-liste-large">
                 <thead>
                     <tr class="table-light">
-                        <th>
+                        <th class="col-coche">
                             <input type="checkbox" id="toutSelectionner" class="form-check-input" aria-label="Tout sélectionner">
                         </th>
                         <th>Cours</th>
                         <th>Classe</th>
                         <th>Formateur</th>
-                        <th>Période / statut</th>
-                        <th>Inscrits</th>
-                        <th class="text-end">Actions</th>
+                        <th class="col-periode">Période</th>
+                        <th class="col-badge">Statut</th>
+                        <th class="col-nombre">Inscrits</th>
+                        <th class="text-end col-actions-4">Actions</th>
                     </tr>
                 </thead>
 
@@ -402,7 +403,7 @@
                             @if ($cle !== $groupePrecedent)
                                 @php $groupePrecedent = $cle; @endphp
                                 <tr class="table-active">
-                                    <td colspan="7" class="fw-semibold">
+                                    <td colspan="8" class="fw-semibold">
                                         <i class="ri-stack-line text-primary me-1"></i>{{ $libelleGroupe }}
                                         <span class="badge bg-primary-subtle text-primary ms-1">{{ $comptesGroupes[$cle] ?? 0 }}</span>
                                     </td>
@@ -448,8 +449,12 @@
                                     @if ($classe->horaires)
                                         <small class="text-muted"><i class="ri-time-line me-1"></i>{{ $classe->horaires }}</small>
                                     @endif
-                                    <span class="badge {{ $badge[0] }}">{{ $badge[1] }}</span>
                                 </div>
+                            </td>
+
+                            {{-- Statut : colonne à part --}}
+                            <td>
+                                <span class="badge {{ $badge[0] }}">{{ $badge[1] }}</span>
                             </td>
 
                             <td>
@@ -489,7 +494,9 @@
                                                 data-heure-fin="{{ $classe->heure_fin_courte }}"
                                                 data-formateur="{{ $classe->formateur_id }}"
                                                 data-lieu="{{ $classe->lieu }}"
-                                                data-lien="{{ $classe->lieu_lien }}">
+                                                data-lien="{{ $classe->lieu_lien }}"
+                                                data-image="{{ $classe->lieu_image ? '1' : '' }}"
+                                                data-image-nom="{{ \App\Support\NomFichier::affichable($classe->lieu_image) }}">
                                             <i class="ri-edit-line"></i>
                                         </button>
 
@@ -507,7 +514,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-5">
+                            <td colspan="8" class="text-center text-muted py-5">
                                 <i class="ri-group-line display-5 d-block mb-2"></i>
                                 Aucune classe ne correspond à votre recherche.
                                 @if ($etiquettes || request()->filled('q'))
@@ -537,12 +544,11 @@
             <div class="row g-4">
                 <div class="col-md-5">
                     <a href="{{ $classe->lieu_url }}" target="_blank" rel="noopener noreferrer"
-                       class="d-block overflow-hidden rounded-3 mb-3">
-                        <img src="{{ $classe->lieu_image_url }}" alt="Photo du lieu : {{ $classe->lieu }}"
-                             class="detail-image">
+                    class="d-block overflow-hidden rounded-3 mb-2">
+                        <img src="{{ $classe->lieu_image_url }}" alt="Photo du lieu : {{ $classe->lieu }}" class="detail-image">
                     </a>
                     <div class="d-flex align-items-start gap-2">
-                        <i class="ri-map-pin-line text-primary fs-5"></i>
+                        <i class="ri-map-pin-line text-primary"></i>
                         <div>
                             <div class="fw-semibold">{{ $classe->lieu }}</div>
                             <a href="{{ $classe->lieu_url }}" target="_blank" rel="noopener noreferrer" class="small">
@@ -553,71 +559,55 @@
                 </div>
 
                 <div class="col-md-7">
-                    <div class="row g-3 mb-4">
-                        <div class="col-sm-6">
-                            <div class="bg-light rounded-3 p-3 h-100">
-                                <div class="small text-muted mb-1"><i class="ri-book-open-line me-1"></i>Cours</div>
-                                <div class="fw-semibold">{{ $classe->cours?->titre ?? '—' }}</div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="bg-light rounded-3 p-3 h-100">
-                                <div class="small text-muted mb-1"><i class="ri-calendar-line me-1"></i>Période</div>
-                                <div class="fw-semibold">{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</div>
-                                {{-- Horaires quotidiens --}}
-                                <div class="small text-muted mt-1">
-                                    <i class="ri-time-line me-1"></i>{{ $classe->horaires ?? 'Horaires non précisés' }}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="bg-light rounded-3 p-3 h-100">
-                                <div class="small text-muted mb-1"><i class="ri-user-star-line me-1"></i>Formateur</div>
-                                <div class="fw-semibold">{{ $classe->formateur?->name ?? 'Non affecté' }}</div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="bg-light rounded-3 p-3 h-100">
-                                <div class="small text-muted mb-1"><i class="ri-group-line me-1"></i>Inscrits</div>
-                                <div class="fw-semibold">{{ $classe->inscriptions_count }} / {{ $classe->capacite_max }}</div>
-                            </div>
-                        </div>
-                        <div class="col-12">
+                    <dl class="row mb-3">
+                        <dt class="col-sm-4 text-muted fw-normal">Cours</dt>
+                        <dd class="col-sm-8 fw-semibold">{{ $classe->cours?->titre ?? '—' }}</dd>
+
+                        <dt class="col-sm-4 text-muted fw-normal">Période</dt>
+                        <dd class="col-sm-8">{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</dd>
+
+                        <dt class="col-sm-4 text-muted fw-normal">Horaires</dt>
+                        <dd class="col-sm-8">{{ $classe->horaires ?? 'Non précisés' }}</dd>
+
+                        <dt class="col-sm-4 text-muted fw-normal">Formateur</dt>
+                        <dd class="col-sm-8">{{ $classe->formateur?->name ?? 'Non affecté' }}</dd>
+
+                        <dt class="col-sm-4 text-muted fw-normal">Inscrits</dt>
+                        <dd class="col-sm-8">{{ $classe->inscriptions_count }} / {{ $classe->capacite_max }}</dd>
+
+                        <dt class="col-sm-4 text-muted fw-normal">État</dt>
+                        <dd class="col-sm-8">
                             <span class="badge bg-primary-subtle text-primary">{{ $classe->etat_libelle }}</span>
                             @if ($classe->estFermee())
                                 <span class="small text-muted ms-1">Fermée le {{ $classe->fermee_le->heureLocale()->format('d/m/Y') }}</span>
                             @endif
-                        </div>
-                    </div>
+                        </dd>
+                    </dl>
 
-                    <h6 class="fw-semibold mb-2">Liste des inscrits</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead class="table-light">
-                                <tr><th>Inscrit</th><th>Courriel</th><th>Paiement</th></tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($classe->inscriptions as $inscription)
-                                    <tr>
-                                        <td>{{ $inscription->user?->name ?? 'Compte supprimé' }}</td>
-                                        <td>{{ $inscription->user?->email ?? '—' }}</td>
-                                        {{-- Payé / Paiement partiel (+ reste) / En attente --}}
-                                        <td>@include('paiements._statut-badge', ['inscription' => $inscription])</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="3" class="text-muted">Aucun inscrit.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+                    <h6 class="fw-semibold mb-2">Inscrits</h6>
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Nom</th><th>Paiement</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($classe->inscriptions as $inscription)
+                                <tr>
+                                    <td>{{ $inscription->user?->name ?? 'Compte supprimé' }}</td>
+                                    <td>@include('paiements._statut-badge', ['inscription' => $inscription])</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="2" class="text-muted">Aucun inscrit.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
             @if ($classe->cours && ! $classe->estFermee() && $classe->peutEtreFermee())
                 <form action="{{ route('admin.cours.classes.fermer', [$classe->cours, $classe]) }}" method="POST"
-                      class="mt-3"
-                      data-confirmation="Fermer cette classe ? Les taux de présence seront figés et les attestations calculées. Action définitive."
-                      data-confirmation-bouton="Fermer la classe">
+                    class="mt-3"
+                    data-confirmation="Fermer cette classe ? Les taux de présence seront figés et les attestations calculées. Action définitive."
+                    data-confirmation-bouton="Fermer la classe">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-danger">Fermer la classe</button>
                 </form>
@@ -820,6 +810,13 @@
                         <input type="file" name="lieu_image" id="champPhoto" accept=".jpg,.jpeg,.png,.webp,.gif"
                                data-extensions="jpg,jpeg,png,webp,gif" data-taille-max-ko="5120" class="form-control">
                         <div class="form-text">JPG, PNG, WebP ou GIF — taille maximale : 5 Mo.</div>
+                        <div class="form-text d-none" id="champPhotoActuelle">
+                            <i class="ri-image-line me-1"></i><span id="champPhotoActuelleTexte"></span>
+                        </div>
+                        <div class="form-check mt-2 d-none" id="blocSupprimerPhoto">
+                            <input class="form-check-input" type="checkbox" name="supprimer_lieu_image" value="1" id="champSupprimerPhoto">
+                            <label class="form-check-label" for="champSupprimerPhoto">Supprimer l'image actuelle</label>
+                        </div>
                     </div>
                 </div>
 
@@ -957,6 +954,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const modeAvecErreur = @json($modeAvecErreur);
     const modalClasse = champ('modalClasse');
     const formClasse = champ('formClasse');
+    let nomPhotoActuelle = '';
+
+    function majPhotoActuelle() {
+        const supprimer = champ('champSupprimerPhoto').checked;
+        const visible = Boolean(nomPhotoActuelle) && !supprimer;
+        const ligne = champ('champPhotoActuelle');
+
+        ligne.classList.toggle('d-none', !visible);
+        if (visible) {
+            champ('champPhotoActuelleTexte').textContent = champ('champPhoto').files.length
+                ? 'Le fichier actuel sera remplacé par le nouveau fichier.'
+                : 'Fichier actuel : ' + nomPhotoActuelle;
+        }
+    }
 
     // Adapte la fenêtre au mode : "ajout" (POST, cours à choisir) ou "modif" (PUT, cours fixe)
     function preparer(mode) {
@@ -997,6 +1008,8 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champFormateur').value = d.formateur || '';
             champ('champLieu').value = d.lieu;
             champ('champLien').value = d.lien || '';
+            champ('blocSupprimerPhoto').classList.toggle('d-none', !d.image);
+            nomPhotoActuelle = d.image ? d.imageNom : '';
         } else {
             champ('champCours').value = '';
             champ('champNom').value = '';
@@ -1008,15 +1021,32 @@ document.addEventListener('DOMContentLoaded', function () {
             champ('champFormateur').value = '';
             champ('champLieu').value = lieuParDefaut;
             champ('champLien').value = lienParDefaut;
+            champ('blocSupprimerPhoto').classList.add('d-none');
+            nomPhotoActuelle = '';
             actionAjout();
         }
         champ('champPhoto').value = '';
+        champ('champSupprimerPhoto').checked = false;
+        majPhotoActuelle();
     });
+
+    champ('champPhoto').addEventListener('change', majPhotoActuelle);
+    champ('champSupprimerPhoto').addEventListener('change', majPhotoActuelle);
 
     // Validation refusée : on rouvre la fenêtre avec ce que l'utilisateur avait saisi (déjà dans les champs)
     if (modeAvecErreur) {
         preparer(modeAvecErreur);
         formClasse.action = champ('champAction').value || '#';
+        if (modeAvecErreur === 'modif') {
+            const boutonModif = Array.from(document.querySelectorAll('[data-bs-target="#modalClasse"][data-mode="modif"]'))
+                .find(bouton => bouton.dataset.action === champ('champAction').value);
+            if (boutonModif) {
+                nomPhotoActuelle = boutonModif.dataset.image ? boutonModif.dataset.imageNom : '';
+                champ('blocSupprimerPhoto').classList.toggle('d-none', !boutonModif.dataset.image);
+                champ('champSupprimerPhoto').checked = @json((bool) old('supprimer_lieu_image'));
+            }
+        }
+        majPhotoActuelle();
         bootstrap.Modal.getOrCreateInstance(modalClasse).show();
     }
 

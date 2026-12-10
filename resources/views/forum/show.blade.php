@@ -1,4 +1,10 @@
-@extends('layouts.master')
+@extends(request()->boolean('fenetre') ? 'layouts.master-without-nav' : 'layouts.master')
+
+@if (request()->boolean('fenetre'))
+    @section('body')
+        <body class="p-3 bg-light">
+    @endsection
+@endif
 
 @section('title')
     Forum — {{ $classe->cours?->titre }} — {{ $classe->nom }}
@@ -10,16 +16,21 @@
 @endsection
 
 @section('content')
-    @component('components.breadcrumb')
-        @slot('li_1')
-            <a href="{{ route('forum.index') }}">Forums</a>
-        @endslot
-        @slot('title')
-            {{ $classe->cours?->titre }} — {{ $classe->nom }}
-        @endslot
-    @endcomponent
+    @unless (request()->boolean('fenetre'))
+        @component('components.breadcrumb')
+            @slot('li_1')
+                <a href="{{ route('forum.index') }}">Forums</a>
+            @endslot
+            @slot('title')
+                {{ $classe->cours?->titre }} — {{ $classe->nom }}
+            @endslot
+        @endcomponent
+    @endunless
 
     <div class="row">
+        @if (Auth::id() === $classe->formateur_id)
+            @include('classes.formateur._onglets', ['classe' => $classe, 'actif' => 'forum'])
+        @endif
 
         {{-- ====================== MEMBRES (liste automatique) ====================== --}}
         <div class="col-lg-3 order-2 order-lg-1">

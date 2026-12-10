@@ -30,15 +30,21 @@
                 @endif
             </p>
 
-            <div class="alert alert-light border text-start small mb-4">
-                <i class="ri-lock-line me-1 align-middle"></i>
-                La correction détaillée (vos bonnes et mauvaises réponses) est réservée aux comptes inscrits.
-                Votre résultat est enregistré avec l'adresse <strong>{{ $email }}</strong>.
+            {{-- Invitation à créer un compte : c'est l'action principale de la page --}}
+            <div class="border rounded-3 p-3 text-start mb-3 bg-primary-subtle bg-opacity-25">
+                <h6 class="mb-2"><i class="ri-file-list-3-line me-1 align-middle"></i>Voir la correction de votre quiz</h6>
+                <p class="small text-muted mb-0">
+                    Créez votre compte gratuit en une minute pour voir vos bonnes et mauvaises réponses.
+                    Votre adresse <strong>{{ $email }}</strong> est déjà remplie, et ce résultat sera
+                    automatiquement ajouté à votre compte.
+                </p>
             </div>
 
             <div class="d-grid gap-2">
-                <a href="{{ route('register') }}" class="btn btn-success">Créer mon compte pour voir la correction</a>
-                <a href="{{ route('cours.show', $cours) }}" class="btn btn-outline-secondary">Retour au cours</a>
+                <a href="{{ route('register') }}" class="btn btn-success btn-lg">
+                    <i class="ri-user-add-line me-1 align-middle"></i>Créer mon compte gratuit
+                </a>
+                <a href="{{ route('cours.show', $cours) }}" class="btn btn-link text-muted">Retour au cours</a>
             </div>
         </div>
     </div>

@@ -1,0 +1,1 @@
+@include('errors.erreur', ['titre' => 'Service momentanément indisponible', 'message' => 'La plateforme est en maintenance. Réessayez dans quelques minutes.'])

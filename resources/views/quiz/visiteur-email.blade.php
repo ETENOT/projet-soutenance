@@ -5,6 +5,11 @@
 @endsection
 
 @section('content')
+{{-- Notifications (erreur « e-mail déjà utilisé », etc.) : la page est réservée aux visiteurs --}}
+@guest
+    @include('layouts.notifications-publiques')
+@endguest
+
 <div class="container py-5 nv-quiz-container-520">
     <a href="{{ route('cours.show', $cours) }}" class="text-black-50 text-decoration-none fw-medium">
         <i class="ri-arrow-left-line align-middle me-1"></i>Retour au cours
@@ -35,15 +40,14 @@
                 @csrf
                 <div class="mb-3">
                     <label for="email" class="form-label">Votre adresse e-mail <span class="text-danger">*</span></label>
+                    {{-- Le message d'erreur s'affiche en notification ; le champ passe seulement en rouge --}}
                     <input type="email" name="email" id="email"
                            class="form-control @error('email') is-invalid @enderror"
                            value="{{ old('email', session('visiteur_email')) }}"
                            placeholder="exemple@email.com" required autofocus>
-                    @error('email')
-                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
-                    @enderror
                     <div class="form-text">Elle sert à enregistrer votre résultat : pas besoin de créer un compte pour passer le quiz.</div>
                 </div>
+
                 <button type="submit" class="btn btn-primary w-100">Commencer le quiz</button>
             </form>
 

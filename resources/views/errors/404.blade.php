@@ -1,0 +1,1 @@
+@include('errors.erreur', ['titre' => 'Page introuvable', 'message' => "Cette page n'existe pas ou a été déplacée."])

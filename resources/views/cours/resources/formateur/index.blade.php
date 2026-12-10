@@ -14,56 +14,77 @@
         @endslot
     @endcomponent
 
-    <div class="row">
+    <div class="container-fluid pb-4">
 
-        {{-- ====== SUPPORTS DÉJÀ DÉPOSÉS ====== --}}
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">{{ $cours->titre }} — supports</h5>
-                </div>
-                <div class="card-body">
-                    @forelse ($resources as $resource)
-                        <div class="d-flex align-items-center justify-content-between border rounded p-2 mb-2">
-                            <div class="me-2">
-                                <div class="fw-medium">{{ $resource->titre }}</div>
-                                <div class="text-muted fs-12">
-                                    {{ ['video' => 'Vidéo', 'lien' => 'Lien'][$resource->type] ?? 'Document' }}
-                                    @if ($resource->extension) · {{ strtoupper($resource->extension) }} @endif
-                                    @if ($resource->taille_lisible) · {{ $resource->taille_lisible }} @endif
-                                </div>
-                            </div>
-                            <div class="d-flex gap-1">
-                                <a href="{{ route('cours.resources.voir', [$cours, $resource]) }}" target="_blank"
-                                   class="btn btn-sm btn-soft-primary" title="Consulter">
-                                    <i class="ri-eye-line"></i>
-                                </a>
-                                @if ($resource->chemin)
-                                    <a href="{{ route('cours.resources.download', [$cours, $resource]) }}"
-                                       class="btn btn-sm btn-soft-secondary" title="Télécharger">
-                                        <i class="ri-download-line"></i>
-                                    </a>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <p class="text-muted mb-0">Aucun support pour ce cours.</p>
-                    @endforelse
-                </div>
-            </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h6 class="fw-semibold mb-0"><i class="ri-book-open-line text-primary me-1"></i>{{ $cours->titre }}</h6>
+            <button type="button" class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalSupport">
+                <i class="ri-upload-2-line me-1"></i>Déposer un support
+            </button>
         </div>
 
-        {{-- ====== DÉPOSER UN SUPPORT ====== --}}
-        <div class="col-lg-5">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">Déposer un support</h5>
-                </div>
-                <div class="card-body">
-                    {{-- Même contrôleur que l'admin (CoursResourceController::store) : mêmes types et mêmes limites --}}
-                    <form method="POST" action="{{ route('cours.resources.formateur.store', $cours) }}" enctype="multipart/form-data">
-                        @csrf
+        <div class="card border shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 table-liste">
+                    <thead>
+                        <tr class="table-light">
+                            <th>Titre</th>
+                            <th>Type</th>
+                            <th>Taille</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($resources as $resource)
+                            <tr>
+                                <td class="fw-medium cellule-tronquee-fixe" title="{{ $resource->titre }}">{{ $resource->titre }}</td>
+                                <td>
+                                    {{ ['video' => 'Vidéo', 'lien' => 'Lien'][$resource->type] ?? 'Document' }}
+                                    @if ($resource->extension) · {{ strtoupper($resource->extension) }} @endif
+                                </td>
+                                <td>{{ $resource->taille_lisible ?: '—' }}</td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="{{ route('cours.resources.voir', [$cours, $resource]) }}" target="_blank"
+                                           class="btn btn-sm btn-soft-primary" title="Consulter">
+                                            <i class="ri-eye-line"></i>
+                                        </a>
+                                        @if ($resource->chemin)
+                                            <a href="{{ route('cours.resources.download', [$cours, $resource]) }}"
+                                               class="btn btn-sm btn-soft-secondary" title="Télécharger">
+                                                <i class="ri-download-line"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-5">
+                                    <i class="ri-folder-open-line display-5 d-block mb-2"></i>
+                                    Aucun support pour ce cours.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
+    {{-- ===== Fenêtre : déposer un support ===== --}}
+    <div class="modal fade" id="modalSupport" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                {{-- Même contrôleur que l'admin (CoursResourceController::store) : mêmes types et mêmes limites --}}
+                <form method="POST" action="{{ route('cours.resources.formateur.store', $cours) }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Déposer un support</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+
+                    <div class="modal-body">
                         <div class="mb-3">
                             <label for="titre" class="form-label">Titre</label>
                             <input type="text" name="titre" id="titre" class="form-control"
@@ -95,17 +116,20 @@
                             <div class="form-text" id="aideFichier">PDF, Word, PowerPoint, Excel, JPG ou PNG</div>
                         </div>
 
-                        <div class="mb-3 d-none" id="blocUrl">
+                        <div class="mb-0 d-none" id="blocUrl">
                             <label for="url" class="form-label">URL</label>
                             <input type="url" name="url" id="url" class="form-control"
                                    value="{{ old('url') }}" placeholder="https://...">
                         </div>
+                    </div>
 
-                        <button type="submit" class="btn btn-primary w-100">
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">
                             <i class="ri-upload-2-line me-1"></i>Déposer
                         </button>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -136,7 +160,7 @@
                     : 'PDF, Word, PowerPoint, Excel, JPG ou PNG';
 
                 // Extensions acceptées selon le type (mêmes listes que CoursResourceController) ;
-                // un fichier déjà choisi qui ne convient plus au nouveau type est refusé (pop-up) et retiré
+                // un fichier déjà choisi qui ne convient plus au nouveau type est refusé (notification) et retiré
                 const extensions = t === 'video' ? extensionsVideos : extensionsDocuments;
                 fichier.dataset.extensions = extensions.join(',');
                 fichier.accept = extensions.map(e => '.' + e).join(',');
@@ -146,6 +170,11 @@
             type.addEventListener('change', maj);
             source.addEventListener('change', maj);
             maj();
+
+            // Dépôt refusé par le serveur : la fenêtre se rouvre avec la saisie conservée
+            @if ($errors->any())
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalSupport')).show();
+            @endif
         });
     </script>
 @endsection

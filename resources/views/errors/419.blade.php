@@ -1,0 +1,1 @@
+@include('errors.erreur', ['titre' => 'Session expirée', 'message' => 'Votre session a expiré. Rechargez la page puis reconnectez-vous si besoin.'])

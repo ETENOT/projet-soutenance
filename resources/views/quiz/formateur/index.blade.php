@@ -14,32 +14,29 @@
         @endslot
     @endcomponent
 
-    <div class="card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Quiz « {{ $cours->titre }} »</h5>
-            <p class="text-muted mb-0 fs-12">
-                Quiz terminés par vos stagiaires payés entre le {{ $classe->date_debut->format('d/m/Y') }}
-                et le {{ $classe->date_fin->format('d/m/Y') }}.
-            </p>
-        </div>
-        <div class="card-body">
+    <div class="container-fluid pb-4">
+        @include('classes.formateur._onglets', ['classe' => $classe, 'actif' => 'quiz'])
+        <p class="text-muted small mb-3">
+            Quiz « {{ $cours->titre }} » terminés par vos stagiaires payés entre le
+            {{ $classe->date_debut->format('d/m/Y') }} et le {{ $classe->date_fin->format('d/m/Y') }}.
+        </p>
+
+        <div class="card border shadow-sm">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
+                <table class="table table-sm table-hover align-middle mb-0 table-liste">
+                    <thead>
+                        <tr class="table-light">
                             <th>Stagiaire</th>
                             <th>Email</th>
                             <th>Date du quiz</th>
                             <th class="text-center">Note</th>
-                            <th class="text-end">Correction</th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($tentatives as $quiz)
                             @php
-                                // Une tentative terminée a exactement un résultat
                                 $resultat = $quiz->resultats->first();
-                                // Rouge sous la moyenne (50 % du barème), vert sinon : même logique que l'historique côté stagiaire
                                 $reussi = $resultat && $quiz->bareme > 0 && ($resultat->score / $quiz->bareme) >= 0.5;
                             @endphp
                             <tr>
@@ -51,18 +48,17 @@
                                         {{ rtrim(rtrim(number_format($resultat->score, 2, ',', ''), '0'), ',') }} / {{ $quiz->bareme }}
                                     </span>
                                 </td>
-                                {{-- Colonne « Correction » : DANS la ligne du quiz, car $resultat n'existe qu'ici --}}
                                 <td class="text-end">
                                     <a href="{{ route('quiz.formateur.correction', [$classe, $resultat]) }}"
-                                    class="btn btn-sm btn-outline-primary">
-                                        Voir la correction
+                                       class="btn btn-sm btn-soft-primary" title="Voir la correction">
+                                        <i class="ri-eye-line"></i>
                                     </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                {{-- 5 colonnes maintenant (Stagiaire, Email, Date, Note, Correction) --}}
-                                <td colspan="5" class="text-center text-muted py-4">
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="ri-file-list-3-line display-5 d-block mb-2"></i>
                                     Aucun résultat de quiz pour cette classe pendant sa période.
                                 </td>
                             </tr>

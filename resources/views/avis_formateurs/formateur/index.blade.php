@@ -14,13 +14,16 @@
 @endcomponent
 
 <div class="container-fluid pb-4">
+    @if ($classeFiltre)
+        @include('classes.formateur._onglets', ['classe' => $classeFiltre, 'actif' => 'avis'])
+    @endif
 
-    <form method="GET" action="{{ route('avis_formateurs.formateur.index') }}" class="mb-3">
-        <div class="input-group">
-            <label class="input-group-text" for="filtre-classe-avis">
-                <i class="ri-filter-3-line me-1"></i>Classe
-            </label>
-            <select id="filtre-classe-avis" name="classe" class="form-select">
+
+    {{-- ===== Filtre par classe ===== --}}
+    <form method="GET" action="{{ route('avis_formateurs.formateur.index') }}" class="col-12 col-md-8 col-lg-6 col-xl-5 ms-md-auto mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <select id="filtre-classe-avis" name="classe" class="form-select shadow-sm" aria-label="Filtrer par classe"
+                    onchange="this.form.submit()">
                 <option value="">Tous mes avis ({{ $nombreAvisTotal }})</option>
                 @foreach ($mesClasses as $classe)
                     <option value="{{ $classe->id }}" @selected($classeFiltre?->id === $classe->id)>
@@ -28,38 +31,34 @@
                     </option>
                 @endforeach
             </select>
-            <button type="submit" class="btn btn-primary">
-                <i class="ri-search-line me-1"></i>Filtrer
-            </button>
             @if ($classeFiltre)
-                <a href="{{ route('avis_formateurs.formateur.index') }}" class="btn btn-light">Effacer</a>
+                <a href="{{ route('avis_formateurs.formateur.index') }}" class="btn btn-light border shadow-sm flex-shrink-0">
+                    <i class="ri-refresh-line"></i>
+                </a>
             @endif
         </div>
+        <noscript><button type="submit" class="btn btn-primary mt-2">Filtrer</button></noscript>
     </form>
 
-    <div class="row g-4">
+    <div class="row g-3">
 
-        {{-- ===== Note moyenne + détail par critère ===== --}}
+        {{-- ===== Détail par critère ===== --}}
         <div class="col-lg-4">
             <div class="card border shadow-sm mb-0">
-                <div class="card-body p-4">
-                    <div class="text-center">
-                        <div class="display-5 fw-bold">
-                            {{ $moyennes ? number_format($moyennes['globale'], 1, ',', '') : '—' }}<small class="fs-5 fw-normal text-muted"> / 5</small>
-                        </div>
-
-                        @include('cours.partials.etoiles', ['note' => $moyennes['globale'] ?? 0, 'taille' => 'fs-4'])
-
-                        <p class="text-muted mt-1 mb-3">
-                            {{ $avis->count() }} {{ $avis->count() === 1 ? 'avis affiché' : 'avis affichés' }}
-                        </p>
-                    </div>
-
+                <div class="card-header bg-transparent">
+                    <h6 class="fw-semibold mb-0">Détail par critère</h6>
+                </div>
+                <div class="card-body">
                     @if ($moyennes)
+                        <div class="text-center mb-3">
+                            @include('cours.partials.etoiles', ['note' => $moyennes['globale'] ?? 0, 'taille' => 'fs-4'])
+                        </div>
                         @include('evaluations.partials.lignes-notes', [
                             'criteres' => \App\Models\AvisFormateur::CRITERES,
                             'source' => $moyennes,
                         ])
+                    @else
+                        <p class="text-muted mb-0">Pas encore de note.</p>
                     @endif
                 </div>
             </div>
@@ -68,13 +67,12 @@
         {{-- ===== Liste des avis (sans le nom des stagiaires) ===== --}}
         <div class="col-lg-8">
             <div class="card border shadow-sm mb-0">
-                <div class="card-body p-4">
-                    <h5 class="fw-bold mb-4">
-                        <i class="ri-chat-quote-line text-danger me-2"></i>Ce que disent les stagiaires
-                    </h5>
-
+                <div class="card-header bg-transparent">
+                    <h6 class="fw-semibold mb-0">Ce que disent les stagiaires</h6>
+                </div>
+                <div class="card-body">
                     @forelse ($avis as $unAvis)
-                        <div class="border rounded-3 p-3 mb-3">
+                        <div class="{{ $loop->last ? '' : 'border-bottom pb-3 mb-3' }}">
                             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                                 <div class="text-muted small">
                                     {{ $unAvis->classe->cours->titre }} · {{ $unAvis->classe->nom }}
@@ -93,7 +91,7 @@
                         </div>
                     @empty
                         <div class="text-center text-muted py-4">
-                            <i class="ri-star-line fs-1 d-block mb-2"></i>
+                            <i class="ri-star-line display-5 d-block mb-2"></i>
                             Aucun avis pour le moment. Les stagiaires peuvent le donner à la fin de la formation.
                         </div>
                     @endforelse

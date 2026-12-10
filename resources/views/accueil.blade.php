@@ -13,40 +13,10 @@
     $coursPopulaires->loadCount(['classes', 'chapitres']);
 @endphp
 
+{{-- ==================== NAVIGATION (commune à toutes les pages visiteur, hors .nv-home pour rester fixe) ==================== --}}
+@include('partials.navbar-public')
+
 <div class="nv-home">
-
-{{-- ==================== NAVIGATION ==================== --}}
-<nav class="navbar navbar-expand-lg sticky-top nv-navbar">
-    <div class="container">
-        <a class="navbar-brand" href="{{ url('/') }}">
-            <img src="{{ asset('images/logo_neovision.png') }}" alt="NEO VISION" height="34">
-        </a>
-
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nvMenu"
-                aria-controls="nvMenu" aria-expanded="false" aria-label="Ouvrir le menu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="nvMenu">
-            <ul class="navbar-nav nav nav-pills mx-lg-4 gap-lg-1">
-                <li class="nav-item"><a class="nav-link active" href="#accueil">Accueil</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ route('cours.catalogue') }}">Cours</a></li>
-                <li class="nav-item"><a class="nav-link" href="#calendrier">Classes</a></li>
-                <li class="nav-item"><a class="nav-link" href="#parcours-entreprise">Entreprises</a></li>
-                <li class="nav-item"><a class="nav-link" href="#pourquoi">À propos</a></li>
-            </ul>
-
-            {{-- Connexion / inscription --}}
-            <div class="d-flex align-items-center gap-2 ms-lg-auto pb-3 pb-lg-0">
-                <span class="nv-user-icon"><i class="ri-user-3-fill"></i></span>
-                <div class="lh-sm">
-                    <a href="{{ route('login') }}" class="fw-semibold d-block nv-user-link">Connexion</a>
-                    <small><a href="{{ route('register') }}" class="text-muted">ou Inscription</a></small>
-                </div>
-            </div>
-        </div>
-    </div>
-</nav>
 
 {{-- ==================== BANNIÈRE (HERO) ==================== --}}
 <header class="nv-hero pt-3 pb-5" id="accueil">
@@ -151,56 +121,20 @@
     </div>
 </section>
 
-{{-- ==================== PARCOURS DE L'ENTREPRISE : le premier réflexe est de nous contacter ==================== --}}
-@php
-    $telephone = config('neovision.telephone');
-    $courriel = config('neovision.email');
-    // Lien WhatsApp : numéro dédié s'il existe, sinon le numéro de téléphone (chiffres seulement, avec l'indicatif)
-    $whatsapp = preg_replace('/\D+/', '', config('neovision.whatsapp') ?: ($telephone ?? ''));
-@endphp
+{{-- ==================== PARCOURS DE L'ENTREPRISE ==================== --}}
 <section class="pb-4" id="parcours-entreprise">
     <div class="container">
         <div class="nv-parcours rounded-4 p-3 p-lg-4">
             <hr class="nv-bar">
             <h2 class="fw-bold mb-1">Votre parcours <span class="text-danger">entreprise</span></h2>
-            <p class="text-muted small mb-3">Former vos équipes, de la première prise de contact à la remise des attestations.</p>
-
-            {{-- Encart principal : une entreprise peut s'inscrire seule, mais le contact direct est plus rapide --}}
-            <div class="nv-contact-band rounded-4 p-3 mb-4 d-flex flex-column flex-lg-row align-items-lg-center gap-3">
-                <span class="nv-icon-circle bg-danger flex-shrink-0"><i class="ri-phone-fill"></i></span>
-                <div class="flex-grow-1">
-                    <div class="fw-semibold">Le plus simple : parlez-en directement avec nous</div>
-                    <small class="text-muted">
-                        Vous pouvez créer un compte vous-même, mais un appel est plus rapide.
-                        Nous créons votre compte entreprise, inscrivons vos collaborateurs et organisons vos classes
-                        selon vos besoins. Vous recevez ensuite vos accès par e-mail.
-                    </small>
-                </div>
-                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                    @if ($telephone)
-                        <a href="tel:{{ preg_replace('/\s+/', '', $telephone) }}" class="btn btn-danger rounded-pill px-4">
-                            <i class="ri-phone-line me-1 align-middle"></i>Appeler {{ $telephone }}
-                        </a>
-                    @endif
-                    @if ($whatsapp)
-                        <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-4">
-                            <i class="ri-whatsapp-line me-1 align-middle"></i>WhatsApp
-                        </a>
-                    @endif
-                    @if ($courriel)
-                        <a href="mailto:{{ $courriel }}" class="btn btn-success rounded-pill px-4">
-                            <i class="ri-mail-line me-1 align-middle"></i>Nous écrire
-                        </a>
-                    @endif
-                </div>
-            </div>
+            <p class="text-muted small mb-4">Former vos équipes, de la première prise de contact à la remise des attestations.</p>
 
             <div class="row g-4">
                 @foreach([
-                    ['ri-phone-line',          'Contactez-nous',               'Présentez-nous votre besoin : cours souhaités, nombre de collaborateurs, dates.'],
-                    ['ri-building-2-line',     'Nous préparons votre compte',  'Nous créons votre compte entreprise et y inscrivons vos collaborateurs. Vous recevez vos accès.'],
-                    ['ri-calendar-event-line', 'Votre session est organisée',  'Nous fixons avec vous les dates, le lieu et le formateur.'],
-                    ['ri-line-chart-line',     'Vous suivez la progression',   'Présences, quiz et résultats de chaque collaborateur.'],
+                    ['ri-phone-line',          'Contactez-nous',                'Présentez-nous votre besoin : cours souhaités, nombre de collaborateurs, dates.'],
+                    ['ri-building-2-line',     'Nous préparons votre compte',   'Nous créons votre compte entreprise et y inscrivons vos collaborateurs. Vous recevez vos accès.'],
+                    ['ri-calendar-event-line', 'Votre session est organisée',   'Nous fixons avec vous les dates, le lieu et le formateur.'],
+                    ['ri-line-chart-line',     'Vous suivez la progression',    'Présences, quiz et résultats de chaque collaborateur.'],
                     ['ri-award-line',          'Chacun reçoit son attestation', 'Une attestation de formation est délivrée à chaque collaborateur.'],
                 ] as [$icone, $titre, $texte])
                     <div class="col-6 col-md-4 col-lg">
@@ -212,6 +146,22 @@
                         </div>
                     </div>
                 @endforeach
+            </div>
+
+            {{-- Appel à l'action : un seul bouton, la page Contact porte téléphone, WhatsApp et e-mail --}}
+            <div class="nv-contact-band rounded-4 p-3 mt-4 d-flex flex-column flex-lg-row align-items-lg-center gap-3">
+                <span class="nv-icon-circle bg-danger flex-shrink-0"><i class="ri-customer-service-2-line"></i></span>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">Le plus simple : parlez-en avec nous</div>
+                    <small class="text-muted">
+                        Vous pouvez créer un compte vous-même, mais un échange est plus rapide.
+                        Nous créons votre compte entreprise, inscrivons vos collaborateurs et organisons vos classes
+                        selon vos besoins. Vous recevez ensuite vos accès par e-mail.
+                    </small>
+                </div>
+                <a href="{{ route('contact') }}" class="btn btn-danger rounded-pill px-4 flex-shrink-0">
+                    <i class="ri-mail-send-line me-1 align-middle"></i>Nous contacter
+                </a>
             </div>
 
             <p class="small text-muted text-center mt-3 mb-0">

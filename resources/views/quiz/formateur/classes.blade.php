@@ -14,39 +14,34 @@
         @endslot
     @endcomponent
 
-    <div class="card">
-        <div class="card-header">
-            <p class="text-muted mb-0 fs-12">
-                Choisissez une classe pour voir les notes et la correction détaillée des quiz de vos stagiaires.
-            </p>
-        </div>
-        <div class="card-body">
+    <div class="container-fluid pb-4">
+        <div class="card border shadow-sm">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Classe</th>
+                <table class="table table-sm table-hover align-middle mb-0 table-liste">
+                    <thead>
+                        <tr class="table-light">
                             <th>Cours</th>
-                            <th>Dates</th>
-                            <th></th>
+                            <th>Classe</th>
+                            <th>Période</th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($classes as $classe)
                             <tr>
-                                <td class="fw-medium">{{ $classe->nom }}</td>
-                                <td>{{ $classe->cours->titre ?? '—' }}</td>
-                                <td>{{ $classe->date_debut->format('d/m/Y') }} → {{ $classe->date_fin->format('d/m/Y') }}</td>
+                                <td class="fw-semibold cellule-tronquee-fixe" title="{{ $classe->cours->titre ?? '' }}">{{ $classe->cours->titre ?? '—' }}</td>
+                                <td class="fw-medium cellule-tronquee-fixe" title="{{ $classe->nom }}">{{ $classe->nom }}</td>
+                                <td>{{ $classe->date_debut->format('d/m/Y') }} <i class="ri-arrow-right-line text-muted mx-1"></i> {{ $classe->date_fin->format('d/m/Y') }}</td>
                                 <td class="text-end">
-                                    {{-- Mène à la liste des résultats, d'où l'on ouvre la correction de chaque quiz --}}
-                                    <a href="{{ route('quiz.formateur.index', $classe) }}" class="btn btn-sm btn-soft-primary">
-                                        Voir les résultats
+                                    <a href="{{ route('quiz.formateur.index', $classe) }}" class="btn btn-sm btn-soft-primary" title="Voir les résultats">
+                                        <i class="ri-file-list-3-line"></i>
                                     </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-4">
+                                <td colspan="4" class="text-center text-muted py-5">
+                                    <i class="ri-group-line display-5 d-block mb-2"></i>
                                     Aucune classe ne vous est affectée pour l'instant.
                                 </td>
                             </tr>

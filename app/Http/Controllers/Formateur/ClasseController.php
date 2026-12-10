@@ -38,10 +38,18 @@ class ClasseController extends FormateurController
             $query->avecEtat($etatFiltre);
         }
 
+                // Compteurs des cartes : sur TOUTES mes classes, indépendants du filtre affiché
+        $stats = [
+            'en_cours'  => Classe::where('formateur_id', Auth::id())->avecEtat('en_cours')->count(),
+            'a_venir'   => Classe::where('formateur_id', Auth::id())->avecEtat('a_venir')->count(),
+            'terminees' => Classe::where('formateur_id', Auth::id())->avecEtat('terminee')->count(),
+        ];
+
         return view('classes.formateur.index', [
             'classes' => $query->orderByDesc('date_debut')->get(),
             'etatFiltre' => $etatFiltre,
             'recherche' => $request->query('q', ''),
+            'stats' => $stats,
         ]);
     }
 

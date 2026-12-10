@@ -12,8 +12,10 @@ use App\Models\CoursResource;
 use App\Models\Quiz;
 use App\Models\ResultatQuiz;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\NomFichier;
 use Illuminate\Support\Str;
 use App\Support\Tarification;
+use RuntimeException;
 
 class CoursController extends Controller
 {
@@ -206,9 +208,9 @@ class CoursController extends Controller
                 'nullable', 'integer', 'min:0',
                 $request->filled('classes_min') ? 'gte:classes_min' : null,
             ]),
-            'prix_min' => ['nullable', 'integer', 'min:0'],
+            'prix_min' => ['nullable', 'integer', 'min:0', 'max:' . Tarification::MONTANT_MAX_FCFA],
             'prix_max' => array_filter([
-                'nullable', 'integer', 'min:0',
+                'nullable', 'integer', 'min:0', 'max:' . Tarification::MONTANT_MAX_FCFA,
                 $request->filled('prix_min') ? 'gte:prix_min' : null,
             ]),
         ], [
@@ -220,8 +222,10 @@ class CoursController extends Controller
             'classes_max.gte'     => 'Le nombre maximum de classes doit être supérieur ou égal au minimum.',
             'prix_min.integer'    => 'Le prix minimum doit être un nombre entier.',
             'prix_min.min'        => 'Le prix minimum ne peut pas être négatif.',
+            'prix_min.max'        => 'Le prix minimum ne peut pas dépasser 99 999 999 FCFA.',
             'prix_max.integer'    => 'Le prix maximum doit être un nombre entier.',
             'prix_max.min'        => 'Le prix maximum ne peut pas être négatif.',
+            'prix_max.max'        => 'Le prix maximum ne peut pas dépasser 99 999 999 FCFA.',
             'prix_max.gte'        => 'Le prix maximum doit être supérieur ou égal au minimum.',
         ]);
 
@@ -315,8 +319,8 @@ class CoursController extends Controller
             'titre' => ['required', 'string', 'max:255'],
             'categorie_id' => ['required', 'integer', 'exists:categories,id'],
             'description' => ['nullable', 'string'],
-            'prix_particulier' => ['required', 'numeric', 'min:0'],
-            'prix_entreprise' => ['required', 'numeric', 'min:0'],
+            'prix_particulier' => ['required', 'numeric', 'min:0', 'max:' . Tarification::MONTANT_MAX_FCFA],
+            'prix_entreprise' => ['required', 'numeric', 'min:0', 'max:' . Tarification::MONTANT_MAX_FCFA],
             // image facultative (logo ou photo de la formation) : 2 Mo maximum, formats courants
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
             'supprimer_image' => ['nullable', 'boolean'],
@@ -339,6 +343,12 @@ class CoursController extends Controller
             'image.uploaded' => "L'image est trop lourde : 2 Mo maximum. Réduisez sa taille ou choisissez une image plus légère.",
             'image.image'    => "Le fichier choisi n'est pas une image.",
             'image.mimes'    => "Format d'image non accepté : utilisez JPG, PNG, WEBP ou GIF.",
+            'prix_particulier.numeric' => 'Le prix particulier doit être un nombre.',
+            'prix_particulier.min' => 'Le prix particulier ne peut pas être négatif.',
+            'prix_particulier.max' => 'Le prix ne peut pas dépasser 99 999 999 FCFA.',
+            'prix_entreprise.numeric' => 'Le prix entreprise doit être un nombre.',
+            'prix_entreprise.min' => 'Le prix entreprise ne peut pas être négatif.',
+            'prix_entreprise.max' => 'Le prix ne peut pas dépasser 99 999 999 FCFA.',
             'promo_pourcentage.integer' => 'La réduction doit être un nombre entier (en %).',
             'promo_pourcentage.between' => 'La réduction doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
             'promo_debut.date' => "La date de début de la promotion n'est pas valide.",
@@ -367,8 +377,15 @@ class CoursController extends Controller
         unset($data['image'], $data['supprimer_image']);
 
         if ($request->hasFile('image')) {
+            $fichier = $request->file('image');
+            $chemin = $fichier->storeAs('cours/images', NomFichier::pourStockage($fichier), 'public');
+
+            if ($chemin === false) {
+                throw new RuntimeException("L'image du cours n'a pas pu être enregistrée.");
+            }
+
             $this->supprimerImage($cours);
-            $data['image'] = $request->file('image')->store('cours/images', 'public');
+            $data['image'] = $chemin;
         } elseif ($supprimer && $cours) {
             $this->supprimerImage($cours);
             $data['image'] = null;
@@ -462,6 +479,28 @@ class CoursController extends Controller
 
         return redirect()->route('admin.cours.index')
             ->with('success', 'Cours supprimé avec succès.');
+    }
+
+    /**
+     * Supprime la PROMOTION d'un cours (pourcentage + dates), sans toucher au cours.
+     * Les inscriptions déjà faites gardent la promotion figée au moment de leur inscription :
+     * seules les nouvelles inscriptions paieront le prix normal.
+     */
+    public function supprimerPromotion(Cours $cours)
+    {
+        // Rien à supprimer : on le dit simplement
+        if (! $cours->promo_pourcentage) {
+            return back()->with('error', "Le cours « {$cours->titre} » n'a pas de promotion.");
+        }
+
+        // Pourcentage ET dates effacés ensemble (pas de date « orpheline » pour la prochaine promotion)
+        $cours->update([
+            'promo_pourcentage' => null,
+            'promo_debut' => null,
+            'promo_fin' => null,
+        ]);
+
+        return back()->with('success', "Promotion du cours « {$cours->titre} » supprimée.");
     }
 
     /**

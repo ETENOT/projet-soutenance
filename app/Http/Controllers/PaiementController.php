@@ -359,12 +359,20 @@ class PaiementController extends Controller
 
         $data = $request->validate([
             'type_paiement' => ['required', 'in:total,partiel'],
-            'montant_partiel' => ['nullable', 'required_if:type_paiement,partiel', 'numeric'],
+            'montant_partiel' => [
+                'nullable',
+                'required_if:type_paiement,partiel',
+                'numeric',
+                'min:1',
+                'max:' . \App\Support\Tarification::MONTANT_MAX_FCFA,
+            ],
         ], [
             'type_paiement.required' => 'Choisissez de payer totalement ou partiellement.',
             'type_paiement.in' => 'Choisissez de payer totalement ou partiellement.',
             'montant_partiel.required_if' => 'Indiquez la somme que vous souhaitez payer.',
             'montant_partiel.numeric' => 'La somme à payer doit être un nombre.',
+            'montant_partiel.min' => 'La somme à payer doit être d’au moins 1 FCFA.',
+            'montant_partiel.max' => 'La somme à payer ne peut pas dépasser 99 999 999 FCFA.',
         ]);
 
         if ($data['type_paiement'] === 'total') {

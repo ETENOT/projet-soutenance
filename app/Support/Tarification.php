@@ -13,6 +13,8 @@ use DateTimeInterface;
  */
 final class Tarification
 {
+    public const MONTANT_MAX_FCFA = 99999999;
+
     // Pourcentage maximal accepté. 100 % donnerait un paiement de 0 fcfa, cas que le paiement ne gère pas.
     public const POURCENTAGE_MAX = 99;
 

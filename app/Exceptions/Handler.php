@@ -2,7 +2,14 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -35,7 +42,11 @@ class Handler extends ExceptionHandler
     public function register()
     {
         $this->reportable(function (Throwable $e) {
-            //
+            if ($this->doitRendreUneErreurSure($e)) {
+                Log::error('Erreur lors du traitement de la requête.', ['exception' => $e]);
+
+                return false;
+            }
         });
 
         // Envoi plus gros que la limite du serveur (php.ini : post_max_size) : Laravel n'a pas pu lire
@@ -53,5 +64,55 @@ class Handler extends ExceptionHandler
 
             return response()->view('errors.fichier-trop-volumineux', ['message' => $message], 413);
         });
+        // Page trop lente (limite PHP de 30 s) ou base injoignable : message lisible, même en mode debug
+        $this->renderable(function (\Throwable $e, $request) {
+            $delaiDepasse = str_contains($e->getMessage(), 'Maximum execution time')
+                || str_contains($e->getMessage(), 'server has gone away')
+                || str_contains($e->getMessage(), 'Connection timed out');
+
+            if (! $delaiDepasse) {
+                return null; // les autres erreurs suivent leur chemin habituel
+            }
+
+            // L'exception a déjà été consignée pendant le traitement normal du rapport.
+
+            $message = 'Cette page met trop de temps à répondre. Réessayez dans un instant.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 504);
+            }
+
+            return response()->view('errors.500', [], 504);
+        });
+
+        $this->renderable(function (Throwable $e, $request) {
+            if (! $this->doitRendreUneErreurSure($e)) {
+                return null;
+            }
+
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() >= 500) {
+                Log::error('Erreur lors du traitement de la requête.', ['exception' => $e]);
+            }
+
+            $message = 'Une erreur est survenue, la valeur saisie n’a pas pu être enregistrée. Vérifiez les champs et réessayez.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 500);
+            }
+
+            return back()->withInput()->withErrors(['erreur' => $message]);
+        });
+    }
+
+    private function doitRendreUneErreurSure(Throwable $e): bool
+    {
+        return $e instanceof QueryException
+            || ! (
+                $e instanceof AuthenticationException
+                || $e instanceof AuthorizationException
+                || ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500)
+                || $e instanceof HttpResponseException
+                || $e instanceof ValidationException
+            );
     }
 }

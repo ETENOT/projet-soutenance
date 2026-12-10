@@ -13,6 +13,11 @@ Catalogue des cours
 
 @section('content')
 
+{{-- En-tête commun des pages visiteur : fixe en haut, logo + menu + connexion --}}
+@guest
+    @include('partials.navbar-public')
+@endguest
+
 @php
     $role = Auth::user()?->role?->nom;
 @endphp
@@ -25,17 +30,7 @@ Catalogue des cours
     @endcomponent
 @endauth
 
-<div class="{{ Auth::check() ? 'container-fluid' : 'container pb-5' }}">
-
-    {{-- ===== Barre visiteur ===== --}}
-    @guest
-        <div class="d-flex justify-content-between align-items-center py-3 mb-3">
-            <a href="{{ url('/') }}">
-                <img src="{{ asset('images/logo_neovision.png') }}" alt="NEO VISION" height="40">
-            </a>
-            <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-        </div>
-    @endguest
+<div class="{{ Auth::check() ? 'container-fluid' : 'container pt-3 pb-5' }}">
 
     {{-- ===== Bannière compacte : titre + recherche sur une seule ligne ===== --}}
     <div class="bg-primary bg-gradient text-white rounded-3 px-4 py-3 mb-4">
@@ -46,16 +41,15 @@ Catalogue des cours
 
             <div class="col-md-5">
                 <form method="GET" action="{{ route('cours.catalogue') }}">
-                    <div class="input-group input-group-sm bg-white rounded-3 shadow-sm">
-                        <span class="input-group-text bg-transparent border-0 text-primary">
-                            <i class="ri-search-line"></i>
-                        </span>
-                        <input type="search" name="search" value="{{ $search }}"
-                               class="form-control border-0 shadow-none"
-                               placeholder="Rechercher un cours..."
-                               aria-label="Rechercher un cours">
-                        <button type="submit" class="btn btn-danger px-2 fw-semibold rounded-2">Rechercher</button>
+                    <div class="form-control h-auto d-flex align-items-center gap-1 py-1 shadow-sm bg-white">
+                        <i class="ri-search-line text-primary me-1"></i>
+                        <input type="text" name="search" value="{{ $search }}"
+                            class="form-control border-0 shadow-none flex-grow-1 w-auto p-1"
+                            placeholder="Cherchez un cours par son nom ou sa catégorie…"
+                            aria-label="Rechercher un cours par nom ou par catégorie">
                     </div>
+                    {{-- Entrée suffit ; ce bouton invisible garde l'envoi accessible au clavier et sur téléphone --}}
+                    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Rechercher</button>
                 </form>
             </div>
         </div>

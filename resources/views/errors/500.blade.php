@@ -1,0 +1,1 @@
+@include('errors.erreur', ['titre' => 'Cette page met trop de temps à répondre', 'message' => 'Un problème est survenu. Réessayez dans un instant.'])
