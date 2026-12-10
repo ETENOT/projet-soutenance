@@ -1,5 +1,1 @@
-*
-!.gitignore
-!cours_images/
-cours_images/*
-!cours_images/*
+# Tout le contenu de ce dossier est versionné

@@ -54,4 +54,21 @@ class HandlerSafeErrorTest extends TestCase
             ->assertSessionHas('_old_input.prix_particulier', '999999999999999')
             ->assertSessionHasErrors(['erreur' => $message]);
     }
+
+    public function test_page_get_qui_plante_affiche_la_page_500_sans_redirection(): void
+    {
+        // On appelle le Handler directement : la route attrape-tout {any} de web.php
+        // capterait une route de test ajoutée ici.
+        // La page précédente est celle qui plante : avant le correctif, back() renvoyait
+        // vers elle-même (boucle de redirections).
+        $request = Request::create('/cours/12', 'GET', [], [], [], ['HTTP_REFERER' => 'http://localhost/cours/12']);
+        $request->setLaravelSession($this->app['session.store']);
+        $this->app['session.store']->setPreviousUrl('http://localhost/cours/12');
+
+        $response = app(Handler::class)->render($request, new RuntimeException('unexpected secret detail'));
+
+        // Pas de redirection : la page d'erreur 500 s'affiche
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringNotContainsString('secret detail', $response->getContent());
+    }
 }

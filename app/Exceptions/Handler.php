@@ -43,7 +43,10 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             if ($this->doitRendreUneErreurSure($e)) {
-                Log::error('Erreur lors du traitement de la requête.', ['exception' => $e]);
+                // On passe par le conteneur plutôt que par la façade Log : ça marche même si
+                // l'application plante avant d'avoir fini de démarrer (sinon l'erreur
+                // « A facade root has not been set » cache la vraie erreur).
+                $this->container->make('log')->error('Erreur lors du traitement de la requête.', ['exception' => $e]);
 
                 return false;
             }
@@ -100,6 +103,14 @@ class Handler extends ExceptionHandler
                 return response()->json(['message' => $message], 500);
             }
 
+            // Ouverture d'une page (GET/HEAD) : il n'y a pas de formulaire à réafficher.
+            // On laisse Laravel afficher errors/500.blade.php au lieu de rediriger
+            // (sinon : message trompeur, voire boucle si la page précédente est celle qui plante).
+            if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+                return null;
+            }
+
+            // Envoi de formulaire : retour au formulaire avec les valeurs saisies
             return back()->withInput()->withErrors(['erreur' => $message]);
         });
     }
