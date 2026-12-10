@@ -18,7 +18,7 @@ class CalendrierClassesDemoSeeder extends Seeder
             ['Word – Initiation', 'Session calendrier +N'],
             ['Excel – Initiation', 'Session calendrier +N'],
             ['PowerPoint – Présentations efficaces', 'Session calendrier +N'],
-            ['PRINCE2® Foundation', 'Session calendrier +N'],
+            ['Agilité et Scrum – préparation PSM I', 'Session calendrier +N'],
         ];
 
         $debut = today()->addDays(2);

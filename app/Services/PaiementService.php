@@ -6,6 +6,7 @@ use App\Models\Classe;
 use App\Models\Inscription;
 use App\Models\Notification;
 use App\Models\Paiement;
+use App\Models\PvitTransaction;
 use App\Models\User;
 use App\Notifications\PaiementConfirme;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,9 @@ class PaiementService
             // Pas de montant précisé, ou montant qui couvre tout : paiement complet
             $verse = ($montantVerse === null || $montantVerse >= $total) ? $total : $montantVerse;
             $statut = $verse >= $total ? Paiement::STATUT_VALIDE : Paiement::STATUT_PARTIEL;
+
+            // Plus d'argent reçu que le prix (ex. remise accordée entre-temps) : à rembourser
+            $operateurResultat = $this->signalerTropPercu((float) $montantVerse - $total, $reference, $operateurResultat);
 
             $paiement = Paiement::create([
                 'montant' => $verse,
@@ -199,12 +203,7 @@ class PaiementService
             $statut = $verse >= $total ? Paiement::STATUT_VALIDE : Paiement::STATUT_PARTIEL;
 
             // Plus d'argent reçu que le prix : à rembourser par l'administration
-            if ($somme > $total) {
-                logger()->error('Trop-perçu sur un paiement.', [
-                    'reference' => $reference,
-                    'trop_percu' => $somme - $total,
-                ]);
-            }
+            $operateurResultat = $this->signalerTropPercu($somme - $total, $reference, $operateurResultat);
 
             $paiement->update([
                 'montant' => $verse,
@@ -308,6 +307,17 @@ class PaiementService
         $inscription->loadMissing('classe', 'paiement');
         if ($inscription->via_entreprise_id || $inscription->classe?->estDeSession()) {
             return "Classe d'entreprise : la formation est réglée par l'entreprise, pas de remise individuelle.";
+        }
+
+        // Paiement Mobile Money en cours : le stagiaire est en train de payer l'ANCIEN prix, changer la remise
+        // maintenant créerait un trop-perçu. Au-delà de 30 minutes, une demande sans réponse ne bloque plus.
+        $paiementEnCours = PvitTransaction::where('inscription_id', $inscription->id)
+            ->where('status', PvitTransaction::PENDING)
+            ->where('created_at', '>=', now()->subMinutes(30))
+            ->exists();
+
+        if ($paiementEnCours) {
+            return 'Un paiement Mobile Money est en cours pour cette inscription : attendez sa confirmation avant de modifier la remise.';
         }
 
         $paiement = $inscription->paiement;
@@ -449,6 +459,21 @@ class PaiementService
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * Trop-perçu : trace dans le journal ET dans le paiement (colonne operateur_resultat), pour remboursement.
+     * Rend le message de l'opérateur, complété s'il y a un trop-perçu.
+     */
+    private function signalerTropPercu(float $tropPercu, ?string $reference, ?string $message): ?string
+    {
+        if ($tropPercu <= 0) {
+            return $message;
+        }
+
+        logger()->error('Trop-perçu sur un paiement.', ['reference' => $reference, 'trop_percu' => $tropPercu]);
+
+        return trim($message . ' [Trop-perçu à rembourser : ' . $this->fcfa($tropPercu) . ']');
     }
 
     // 25000 -> "25 000 fcfa"

@@ -3,6 +3,7 @@
 use App\Http\Controllers\MonEntrepriseController;
 use App\Http\Controllers\EntrepriseQuizController;
 use App\Http\Controllers\EntreprisePresenceController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminSessionClasseController;
 use App\Http\Controllers\EntrepriseSessionController;
@@ -32,6 +33,12 @@ Route::get('index/{locale}', [App\Http\Controllers\HomeController::class, 'lang'
 // Page d'accueil
 Route::get('/', [App\Http\Controllers\HomeController::class, 'root'])
     ->name('root');
+
+// Page publique « Contact » : formulaire + carte + locaux
+Route::get('/contact', [ContactController::class, 'show'])->name('contact');
+Route::post('/contact', [ContactController::class, 'envoyer'])
+    ->middleware('throttle:5,1')   // 5 envois par minute au maximum
+    ->name('contact.envoyer');
 
 // Dashboard protégé
 Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
@@ -411,6 +418,10 @@ Route::middleware(['auth', 'role:admin', 'droit'])
         Route::delete('/cours/{cours}', [App\Http\Controllers\CoursController::class, 'destroy'])
             ->name('cours.destroy');
 
+        // Supprimer la promotion d'un cours (le cours lui-même est conservé)
+        Route::delete('/cours/{cours}/promotion', [App\Http\Controllers\CoursController::class, 'supprimerPromotion'])
+            ->name('cours.promotion.destroy');
+
         // Suppression multiple des cours cochés dans la liste
         Route::post('/cours/suppression-multiple', [App\Http\Controllers\CoursController::class, 'destroyMultiple'])
             ->name('cours.destroy-multiple');
@@ -503,6 +514,10 @@ Route::middleware(['auth', 'role:admin', 'droit'])
         // Remise appliquée (ou retirée) sur les inscriptions cochées dans la liste
         Route::post('/inscriptions/remise-multiple', [App\Http\Controllers\AdminInscriptionController::class, 'remiseMultiple'])
             ->name('inscriptions.remise-multiple');
+
+        // Supprimer la remise d'une inscription (l'inscription elle-même est conservée)
+        Route::delete('/inscriptions/{inscription}/remise', [App\Http\Controllers\AdminInscriptionController::class, 'supprimerRemise'])
+            ->name('inscriptions.remise.destroy');
 
         Route::get('/inscriptions/{inscription}', [App\Http\Controllers\AdminInscriptionController::class, 'show'])
             ->name('inscriptions.show');

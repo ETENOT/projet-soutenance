@@ -13,10 +13,17 @@ class UserSeeder extends Seeder
 {
     /**
      * Ce seeder crée des comptes de test pour les 3 rôles.
-     * À ne pas utiliser en production : mots de passe simples, données fictives.
+     * En production (APP_ENV=production), seul le super-administrateur est créé, avec ADMIN_EMAIL et
+     * ADMIN_PASSWORD du .env : les comptes de test ci-dessous sont publics (dépôt GitHub).
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->superAdminDeProduction();
+
+            return;
+        }
+
         // On récupère les 3 rôles créés par RoleSeeder (doit être exécuté avant celui-ci)
         $roleAdmin = Role::where('nom', 'super_admin')->firstOrFail();
         $roleEntreprise = Role::where('nom', 'entreprise')->firstOrFail();
@@ -77,5 +84,27 @@ class UserSeeder extends Seeder
             'role_id' => $roleFormateur->id,
             ]
         );
+    }
+
+    // Production : aucun identifiant écrit dans le code
+    private function superAdminDeProduction(): void
+    {
+        $email = (string) config('neovision.admin_email');
+        $motDePasse = (string) config('neovision.admin_password');
+
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($motDePasse) < 12) {
+            throw new \RuntimeException(
+                'Renseignez ADMIN_EMAIL et ADMIN_PASSWORD (12 caractères minimum) dans le .env, '
+                . 'puis lancez « php artisan config:clear » et recommencez.'
+            );
+        }
+
+        User::create([
+            'name' => 'Administrateur',
+            'email' => $email,
+            'password' => Hash::make($motDePasse),
+            'email_verified_at' => now(),
+            'role_id' => Role::where('nom', 'super_admin')->firstOrFail()->id,
+        ]);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\PvitTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -15,12 +16,44 @@ class PvitCallbackTest extends TestCase
     {
         parent::setUp();
 
-        Http::fake();
+        config([
+            'pvit.base_url' => 'https://pvit.test',
+            'pvit.code_url_secret' => 'secret-code',
+            'pvit.code_url_status' => 'status-code',
+            'pvit.account_code' => 'fixture-account',
+            'pvit.secret_password' => 'fixture-password',
+        ]);
+        Cache::put('pvit.auth.secret', 'fixture-secret', 60);
+        Http::preventStrayRequests();
+    }
+
+    // La notification n'est pas signée : seul ce statut, redemandé à PVit, fait foi
+    private function fakeStatut(string $statut): void
+    {
+        Http::fake([
+            'https://pvit.test/status-code/status*' => Http::response(['status' => $statut, 'amount' => 1000]),
+        ]);
+    }
+
+    public function test_forged_success_callback_is_ignored_when_pvit_says_pending(): void
+    {
+        $transaction = $this->createPendingTransaction('REFERENCE0004');
+        $this->fakeStatut(PvitTransaction::PENDING);
+
+        $this->postJson('/api/pvit/callback', [
+            'transactionId' => 'PVIT-FAUX',
+            'merchantReferenceId' => $transaction->reference,
+            'status' => PvitTransaction::SUCCESS,
+            'code' => 200,
+        ])->assertOk();
+
+        $this->assertSame(PvitTransaction::PENDING, $transaction->fresh()->status);
     }
 
     public function test_success_callback_updates_transaction_and_returns_dynamic_acknowledgement(): void
     {
         $transaction = $this->createPendingTransaction('REFERENCE0001');
+        $this->fakeStatut(PvitTransaction::SUCCESS);
         $payload = [
             'transactionId' => 'PVIT-TX-001',
             'merchantReferenceId' => $transaction->reference,
@@ -58,6 +91,7 @@ class PvitCallbackTest extends TestCase
     public function test_failed_callback_marks_transaction_failed(): void
     {
         $transaction = $this->createPendingTransaction('REFERENCE0002');
+        $this->fakeStatut(PvitTransaction::FAILED);
 
         $this->postJson('/api/pvit/callback', [
             'transactionId' => 'PVIT-TX-002',
@@ -81,6 +115,7 @@ class PvitCallbackTest extends TestCase
     public function test_duplicate_callback_does_not_change_a_final_transaction(): void
     {
         $transaction = $this->createPendingTransaction('REFERENCE0003');
+        $this->fakeStatut(PvitTransaction::SUCCESS);
         $originalPayload = [
             'transactionId' => 'PVIT-TX-003',
             'merchantReferenceId' => $transaction->reference,

@@ -168,7 +168,7 @@ class AdminInscriptionController extends Controller
             // « aujourd'hui » dans le fuseau de l'admin (pas en UTC : entre 0 h et 1 h au Gabon, ce serait encore la veille)
             'date_inscription' => ['required', 'date', 'before_or_equal:' . now()->heureLocale()->toDateString()],
             // Remise facultative accordée à cette inscription (en %), avec son motif
-            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_pourcentage' => ['nullable', 'integer', 'between:0,' . Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'user_id.required' => 'Choisissez l\'utilisateur à inscrire.',
@@ -176,7 +176,7 @@ class AdminInscriptionController extends Controller
             'date_inscription.required' => 'La date d\'inscription est obligatoire.',
             'date_inscription.before_or_equal' => 'La date d\'inscription ne peut pas être dans le futur.',
             'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
-            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 0 et ' . Tarification::POURCENTAGE_MAX . ' %.',
             'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
 
@@ -288,7 +288,7 @@ class AdminInscriptionController extends Controller
             // « aujourd'hui » dans le fuseau de l'admin (pas en UTC : entre 0 h et 1 h au Gabon, ce serait encore la veille)
             'date_inscription' => ['required', 'date', 'before_or_equal:' . now()->heureLocale()->toDateString()],
             // Remise : SANS ces deux règles, Laravel retire les champs de $data et la remise n'est jamais vue
-            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . \App\Support\Tarification::POURCENTAGE_MAX],
+            'remise_pourcentage' => ['nullable', 'integer', 'between:0,' . \App\Support\Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'classe_id.required' => 'Choisissez une classe.',
@@ -385,6 +385,33 @@ class AdminInscriptionController extends Controller
     }
 
     /**
+     * Supprime la REMISE d'une inscription, sans toucher à l'inscription.
+     * Utilisée depuis « Gestion des inscriptions » et depuis « Gérer la classe » (retour à la page d'origine).
+     * Mêmes garde-fous qu'une modification de remise (PaiementService::erreurRemise()) :
+     * impossible si l'inscription est payée en totalité (il faudrait réclamer la différence).
+     * Paiement partiel : le total du paiement est recalculé sans la remise, le reste à payer augmente.
+     */
+    public function supprimerRemise(Inscription $inscription, PaiementService $paiementService)
+    {
+        $nom = $inscription->user?->name ?? 'cet inscrit';
+
+        // Rien à supprimer (0 % ou vide = pas de remise)
+        if (! $inscription->remise_pourcentage) {
+            return back()->with('error', "L'inscription de {$nom} n'a pas de remise.");
+        }
+
+        // null = « sans remise » : on vérifie que ce retrait est permis
+        if ($erreur = $paiementService->erreurRemise($inscription, null)) {
+            return back()->with('error', $erreur);
+        }
+
+        // Retire la remise (et son motif) ; recalcule le total du paiement partiel s'il y en a un
+        $paiementService->appliquerRemise($inscription, null, null);
+
+        return back()->with('success', "Remise de {$nom} supprimée.");
+    }
+
+    /**
      * Suppression multiple des inscriptions cochées dans la liste.
      * Les inscriptions PAYÉES sont ignorées (même protection que la suppression multiple des
      * utilisateurs) : elles se suppriment une par une, en connaissance de cause.
@@ -434,7 +461,7 @@ class AdminInscriptionController extends Controller
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:inscriptions,id'],
             // Vide = retirer la remise des inscriptions cochées
-            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_pourcentage' => ['nullable', 'integer', 'between:0,' . Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'ids.required' => 'Sélectionnez au moins une inscription.',

@@ -555,12 +555,12 @@ class ClasseController extends Controller
             'user_ids' => ['bail', 'required', 'array', 'min:1'],
             'user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
             // Remise facultative accordée à TOUS les utilisateurs ajoutés (classe publique uniquement)
-            'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],
+            'remise_pourcentage' => ['nullable', 'integer', 'between:0,' . Tarification::POURCENTAGE_MAX],
             'remise_motif' => ['nullable', 'string', 'max:150'],
         ], [
             'user_ids.required' => "Vous n'avez pas choisi d'utilisateur à ajouter",
             'remise_pourcentage.integer' => 'La remise doit être un nombre entier (en %).',
-            'remise_pourcentage.between' => 'La remise doit être comprise entre 1 et ' . Tarification::POURCENTAGE_MAX . ' %.',
+            'remise_pourcentage.between' => 'La remise doit être comprise entre 0 et ' . Tarification::POURCENTAGE_MAX . ' %.',
             'remise_motif.max' => 'Le motif de la remise ne peut pas dépasser 150 caractères.',
         ]);
 
@@ -809,6 +809,11 @@ class ClasseController extends Controller
     {
         // L'inscription doit bien appartenir à cette classe, et la classe à ce cours
         abort_unless((int) $classe->cours_id === (int) $cours->id && (int) $inscription->classe_id === (int) $classe->id, 404);
+
+        // Même règle que la remise groupée : classe fermée = plus de modification
+        if ($classe->estFermee()) {
+            return back()->with('error', 'La classe est fermée : les inscrits ne sont plus modifiables.');
+        }
 
         $data = $request->validate([
             'remise_pourcentage' => ['nullable', 'integer', 'between:1,' . Tarification::POURCENTAGE_MAX],

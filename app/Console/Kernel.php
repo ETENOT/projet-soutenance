@@ -18,7 +18,6 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('quiz:finaliser-expires')->everyFiveMinutes();
-        $schedule->command('quiz:finaliser-expires')->everyFiveMinutes();
         $schedule->command('quiz:purger-visiteurs')->daily();
         $schedule->command('pvit:check-pending')->everyFiveMinutes();
     }

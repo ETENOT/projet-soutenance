@@ -41,7 +41,7 @@
             {{-- Copyright + réseaux sociaux, comme sur les autres pieds de page --}}
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <small class="opacity-75">@include('partials.copyright')</small>
-                @include('partials.reseaux-sociaux', ['classes' => 'btn-light'])
+                @include('partials.reseaux-sociaux', ['reseauxStyle' => 'btn-light'])
             </div>
         </div>
     </aside>

@@ -81,20 +81,6 @@ class OptionSeeder extends Seeder
                 ['libelle' => 'Un investissement personnel', 'est_correct' => false],
             ],
 
-            'Quel outil permet de représenter les tâches dans le temps ?' => [
-                ['libelle' => 'Le diagramme de Gantt', 'est_correct' => true],
-                ['libelle' => 'Le bilan comptable', 'est_correct' => false],
-                ['libelle' => 'Le formulaire HTML', 'est_correct' => false],
-                ['libelle' => 'Le journal de caisse', 'est_correct' => false],
-            ],
-
-            'Quelle étape consiste à définir les objectifs du projet ?' => [
-                ['libelle' => 'La planification', 'est_correct' => true],
-                ['libelle' => 'La clôture uniquement', 'est_correct' => false],
-                ['libelle' => 'La suppression', 'est_correct' => false],
-                ['libelle' => 'La facturation', 'est_correct' => false],
-            ],
-
             'Que signifie "meeting" en anglais professionnel ?' => [
                 ['libelle' => 'Réunion', 'est_correct' => true],
                 ['libelle' => 'Facture', 'est_correct' => false],

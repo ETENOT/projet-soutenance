@@ -4,6 +4,11 @@ return [
     'telephone' => env('NEOVISION_TELEPHONE'),
     'whatsapp' => env('NEOVISION_WHATSAPP'),   // facultatif : sinon le téléphone sert pour WhatsApp
     'email' => env('NEOVISION_EMAIL'),
+
+    // Super-administrateur créé par UserSeeder en production (voir .env.production.example)
+    'admin_email' => env('ADMIN_EMAIL'),
+    'admin_password' => env('ADMIN_PASSWORD'),
+
     // Coordonnées de contact (source : site officiel group-neovision.com)
     'adresse' => env('NEOVISION_ADRESSE', 'Immeuble BICP, Bord de mer 1474, Avenue George Pompidou, BP 3670, Libreville, Gabon'),
 

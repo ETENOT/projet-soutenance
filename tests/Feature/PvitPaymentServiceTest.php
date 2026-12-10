@@ -141,9 +141,21 @@ class PvitPaymentServiceTest extends TestCase
         });
     }
 
-    public function test_non_successful_payment_response_marks_transaction_failed(): void
+    // Refus clair de PVit (4xx) : échec
+    public function test_refused_payment_marks_transaction_failed(): void
     {
-        $this->fakePvit('provider error fixture', 503);
+        $this->verifierErreur(422, PvitTransaction::FAILED);
+    }
+
+    // Erreur serveur (5xx) : PVit a peut-être reçu la demande, on ne conclut pas
+    public function test_server_error_keeps_transaction_pending(): void
+    {
+        $this->verifierErreur(503, PvitTransaction::PENDING);
+    }
+
+    private function verifierErreur(int $http, string $statutAttendu): void
+    {
+        $this->fakePvit('provider error fixture', $http);
 
         try {
             app(PvitPaymentService::class)->createPayment(
@@ -156,12 +168,12 @@ class PvitPaymentServiceTest extends TestCase
 
             $this->fail('Expected the PVit request failure to be reported.');
         } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('HTTP status 503', $exception->getMessage());
+            $this->assertStringContainsString('HTTP status '.$http, $exception->getMessage());
         }
 
         $this->assertDatabaseHas('pvit_transactions', [
             'operator' => 'AIRTEL_MONEY',
-            'status' => PvitTransaction::FAILED,
+            'status' => $statutAttendu,
         ]);
     }
 

@@ -377,6 +377,17 @@
                                         <i class="ri-edit-line"></i>
                                     </button>
 
+                                    {{-- Supprimer la remise : seulement s'il y en a une et que l'inscription n'est pas soldée --}}
+                                    @if ($inscription->remise_pourcentage && ! $inscription->estSoldee())
+                                        <button type="button" class="btn btn-sm btn-soft-danger" title="Supprimer la remise"
+                                                data-bs-toggle="modal" data-bs-target="#modalRetrait"
+                                                data-retrait-action="{{ route('admin.inscriptions.remise.destroy', $inscription) }}"
+                                                data-retrait-titre="Supprimer la remise"
+                                                data-retrait-message="Supprimer la remise de -{{ $inscription->remise_pourcentage }} % de {{ $inscription->user->name }} ?{{ $inscription->estPartielle() ? ' Le reste à payer sera recalculé au prix sans remise.' : '' }}">
+                                            <i class="ri-close-circle-line"></i>
+                                        </button>
+                                    @endif
+
                                     <button type="button" class="btn btn-sm btn-soft-danger" title="Supprimer"
                                             data-bs-toggle="modal" data-bs-target="#modalSuppression"
                                             data-action="{{ route('admin.inscriptions.destroy', $inscription) }}"
@@ -776,6 +787,9 @@
 </div>
 {{-- Fenêtre « Modifier la somme versée » (paiements partiels) --}}
 @include('paiements._modal-montant')
+{{-- Confirmation : supprimer la remise d'une inscription --}}
+@include('partials.modal-retrait')
+
 @endsection
 
 @section('script')

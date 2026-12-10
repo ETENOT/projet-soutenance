@@ -293,7 +293,7 @@
                                     @endif
 
                                     {{-- Remise de cet inscrit : modifiable tant que l'inscription n'est pas payée en totalité --}}
-                                    @if ($remiseAutorisee && ! $inscription->estSoldee())
+                                    @if ($remiseAutorisee && ! $ferme && ! $inscription->estSoldee())
                                         <button type="button" class="btn btn-sm btn-soft-warning" title="Remise"
                                                 data-bs-toggle="modal" data-bs-target="#modalRemise"
                                                 data-action="{{ route('admin.cours.classes.inscrits.remise', [$cours, $classe, $inscription]) }}"
@@ -303,6 +303,17 @@
                                                 data-prix-avant-remise="{{ \App\Support\Tarification::avantRemise((float) ($inscription->paiement?->montant_total ?? $paiementService->montantDe($inscription)), $inscription->remise_pourcentage) }}"
                                                 data-verse="{{ $inscription->paiement?->montant ?? 0 }}">
                                             <i class="ri-percent-line"></i>
+                                        </button>
+                                    @endif
+
+                                    {{-- Supprimer la remise de cet inscrit (mêmes conditions que la modification) --}}
+                                    @if ($remiseAutorisee && ! $ferme && $inscription->remise_pourcentage && ! $inscription->estSoldee())
+                                        <button type="button" class="btn btn-sm btn-soft-danger" title="Supprimer la remise"
+                                                data-bs-toggle="modal" data-bs-target="#modalRetrait"
+                                                data-retrait-action="{{ route('admin.inscriptions.remise.destroy', $inscription) }}"
+                                                data-retrait-titre="Supprimer la remise"
+                                                data-retrait-message="Supprimer la remise de -{{ $inscription->remise_pourcentage }} % de {{ $nomInscrit }} ?{{ $inscription->estPartielle() ? ' Le reste à payer sera recalculé au prix sans remise.' : '' }}">
+                                            <i class="ri-close-circle-line"></i>
                                         </button>
                                     @endif
 
@@ -691,6 +702,9 @@
         </div>
     </div>
 </div>
+
+{{-- Confirmation : supprimer la remise d'un inscrit --}}
+@include('partials.modal-retrait')
 
 @endsection
 

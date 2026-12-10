@@ -9,6 +9,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Pagination\Paginator;
 
@@ -33,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+
+        // Production : tous les liens générés (pages, e-mails) commencent par https://
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
+        }
 
         // $date->heureLocale() : la même date, convertie dans le fuseau horaire de la personne qui
         // consulte la page (les dates sont enregistrées en UTC). À utiliser pour TOUT affichage d'une

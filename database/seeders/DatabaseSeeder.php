@@ -12,6 +12,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // PRODUCTION : rôles, super-administrateur et catalogue seulement.
+        // Pas de comptes, classes, avis, quiz ni supports de démonstration.
+        if (app()->isProduction()) {
+            $this->call([
+                RoleSeeder::class,
+                UserSeeder::class,
+                CategorieSeeder::class,
+                CoursSeeder::class,
+                ChapitreSeeder::class,
+            ]);
+
+            return;
+        }
+
         // L'ORDRE COMPTE : RoleSeeder doit tourner avant UserSeeder,
         // car UserSeeder a besoin que le rôle "super_admin" existe déjà en base
         $this->call([

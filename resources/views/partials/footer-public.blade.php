@@ -57,11 +57,11 @@
             <div class="col-lg-3">
                 <h6 class="fw-semibold mb-2">Suivez-nous</h6>
                 <div class="small text-muted mb-1">{{ $nv['nom'] }}</div>
-                @include('partials.reseaux-sociaux', ['groupe' => 'entreprise'])
+                @include('partials.reseaux-sociaux', ['reseauxGroupe' => 'entreprise'])
 
                 @if ($aReseauxFormation)
                     <div class="small text-muted mt-3 mb-1">Formation NéoVision</div>
-                    @include('partials.reseaux-sociaux', ['groupe' => 'formation', 'classes' => 'btn-soft-danger'])
+                    @include('partials.reseaux-sociaux', ['reseauxGroupe' => 'formation', 'reseauxStyle' => 'btn-soft-danger'])
                 @endif
             </div>
         </div>

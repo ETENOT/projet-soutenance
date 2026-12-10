@@ -36,11 +36,6 @@ class QuestionSeeder extends Seeder
                 'Que représente une charge en comptabilité ?',
             ],
 
-            'PRINCE2® Foundation' => [
-                'Quel outil permet de représenter les tâches dans le temps ?',
-                'Quelle étape consiste à définir les objectifs du projet ?',
-            ],
-
             'Anglais professionnel' => [
                 'Que signifie "meeting" en anglais professionnel ?',
                 'Quelle formule peut commencer un email professionnel ?',

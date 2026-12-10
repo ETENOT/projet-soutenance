@@ -34,7 +34,7 @@ class ClasseSeeder extends Seeder
             ['PowerPoint – Présentations efficaces', 'Session Octobre 2026', '2026-10-19', '2026-10-23'],
             ['Python Essentials 1', 'Session Novembre 2026', '2026-11-02', '2026-11-20'],
             ['Excel – Intermédiaire', 'Session Novembre 2026', '2026-11-23', '2026-12-04'],
-            ['PRINCE2® Foundation', 'Session Décembre 2026', '2026-12-07', '2026-12-11'],
+            ['Agilité et Scrum – préparation PSM I', 'Session Décembre 2026', '2026-12-07', '2026-12-11'],
             ['Sensibilisation à la cybersécurité', 'Session Décembre 2026', '2026-12-14', '2026-12-18'],
             // Classe DEJA COMMENCEE (dates relatives à aujourd'hui), pour la carte « Cours en cours ».
             // FormateurSeeder a besoin de ce nom exact.

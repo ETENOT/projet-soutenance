@@ -325,6 +325,9 @@
                             </td>
                             <td>
                                 <span class="fw-semibold">{{ $unCours->titre }}</span>
+                            </td>
+                            <td>{{ $unCours->categorie?->nom ?? '—' }}</td>
+                            <td>{{ number_format($unCours->prix_particulier, 0, ',', ' ') }} FCFA
                                 {{-- Rouge = promotion en cours ; gris = pourcentage saisi mais hors période --}}
                                 @if($unCours->promoPourcentage() > 0)
                                     <span class="badge bg-danger ms-1">-{{ $unCours->promoPourcentage() }} %</span>
@@ -333,9 +336,15 @@
                                           title="La période de la promotion n'est pas en cours">Promo -{{ $unCours->promo_pourcentage }} % inactive</span>
                                 @endif
                             </td>
-                            <td>{{ $unCours->categorie?->nom ?? '—' }}</td>
-                            <td>{{ number_format($unCours->prix_particulier, 0, ',', ' ') }} FCFA</td>
-                            <td>{{ number_format($unCours->prix_entreprise, 0, ',', ' ') }} FCFA</td>
+                            <td>{{ number_format($unCours->prix_entreprise, 0, ',', ' ') }} FCFA
+                                {{-- Rouge = promotion en cours ; gris = pourcentage saisi mais hors période --}}
+                                @if($unCours->promoPourcentage() > 0)
+                                    <span class="badge bg-danger ms-1">-{{ $unCours->promoPourcentage() }} %</span>
+                                @elseif($unCours->promo_pourcentage)
+                                    <span class="badge bg-secondary-subtle text-secondary ms-1"
+                                          title="La période de la promotion n'est pas en cours">Promo -{{ $unCours->promo_pourcentage }} % inactive</span>
+                                @endif
+                            </td>
                             <td class="text-end cours-actions">
                                 <div class="d-flex justify-content-end gap-1">
                                     {{-- Voir : le contenu du bloc caché #detail-ID est copié dans la fenêtre --}}
@@ -362,6 +371,17 @@
                                             data-image="{{ $unCours->image ? '1' : '' }}">
                                         <i class="ri-edit-line"></i>
                                     </button>
+
+                                    {{-- Supprimer la promotion (seulement si le cours en a une, active ou non) --}}
+                                    @if($unCours->promo_pourcentage)
+                                        <button type="button" class="btn btn-sm btn-soft-danger" title="Supprimer la promotion"
+                                                data-bs-toggle="modal" data-bs-target="#modalRetrait"
+                                                data-retrait-action="{{ route('admin.cours.promotion.destroy', $unCours) }}"
+                                                data-retrait-titre="Supprimer la promotion"
+                                                data-retrait-message="Supprimer la promotion de -{{ $unCours->promo_pourcentage }} % du cours « {{ $unCours->titre }} » ? Les inscriptions déjà faites gardent leur prix ; les prochaines paieront le prix normal.">
+                                            <i class="ri-close-circle-line"></i>
+                                        </button>
+                                    @endif
 
                                     {{-- Supprimer : demande confirmation dans une fenêtre --}}
                                     <button type="button" class="btn btn-sm btn-soft-danger" title="Supprimer le cours"
@@ -576,6 +596,10 @@
                                        class="form-control" value="{{ old('promo_fin') }}">
                             </div>
                         </div>
+                        {{-- Vide les 3 champs : à l'enregistrement, la promotion est supprimée --}}
+                        <button type="button" class="btn btn-link btn-sm text-danger px-0 mt-2" id="viderPromo">
+                            <i class="ri-close-circle-line me-1"></i>Supprimer la promotion
+                        </button>
                         <div class="form-text">
                             Un badge « -% » s'affiche sur la carte du cours. Dates vides = sans limite de durée ;
                             réduction vide = pas de promotion.
@@ -608,10 +632,21 @@
         </div>
     </div>
 </div>
+{{-- Confirmation : supprimer la promotion d'un cours --}}
+@include('partials.modal-retrait')
+
 @endsection
 
 @section('script')
 <script>
+    // Fenêtre Modifier : « Supprimer la promotion » vide le pourcentage et les dates
+    // (le contrôleur efface la promotion quand le pourcentage est vide)
+    document.getElementById('viderPromo').addEventListener('click', function () {
+        ['champPromoPourcentage', 'champPromoDebut', 'champPromoFin'].forEach(function (id) {
+            document.getElementById(id).value = '';
+        });
+    });
+
 document.addEventListener('DOMContentLoaded', function () {
     const urlAjout = @json(route('admin.cours.store'));
     const modeAvecErreur = @json($modeAvecErreur);

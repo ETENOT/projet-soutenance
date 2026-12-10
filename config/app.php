@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // true en production : redirige http:// vers https:// (voir App\Http\Middleware\ForceHttps)
+    'force_https' => (bool) env('FORCE_HTTPS', false),
+
     'asset_url' => env('ASSET_URL', null),
 
     /*

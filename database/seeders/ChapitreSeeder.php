@@ -45,13 +45,6 @@ class ChapitreSeeder extends Seeder
                 ['Travaux de fin d’exercice', 'Amortissements, provisions, régularisations et clôture comptable.'],
                 ['Analyse financière', 'Indicateurs financiers, lecture d’un bilan et premières analyses.'],
             ],
-            'PRINCE2® Foundation' => [
-                ['Cadrage du projet', 'Identifier les besoins et parties prenantes, définir les objectifs et rédiger une note de cadrage.'],
-                ['Planification et suivi', 'Découper les tâches, établir un calendrier et suivre le budget.'],
-                ['Gestion des risques', 'Identifier, évaluer et prioriser les risques; préparer des mesures de réduction.'],
-                ['Pilotage d’équipe', 'Répartir les rôles, organiser les réunions et communiquer avec les parties prenantes.'],
-                ['Clôture du projet', 'Livrer, valider, faire le bilan et capitaliser les retours d’expérience.'],
-            ],
             'Anglais professionnel' => [
                 ['Vocabulaire professionnel', 'Vocabulaire de l’entreprise, présentations et expressions courantes au bureau.'],
                 ['Rédiger des courriels', 'Structure d’un message professionnel, formules de politesse et mises en situation.'],
